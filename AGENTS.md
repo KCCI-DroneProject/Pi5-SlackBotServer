@@ -9,12 +9,12 @@
 ## 폴더 구조
 | 경로 | 내용 | 수정 |
 | --- | --- | --- |
-| `K-Drone/main.py` | 진입점 | 자유 |
+| `K-Drone/KMain.py` | 진입점 | 자유 |
 | `K-Drone/App/` | CI 이벤트 검증, 메시지 포맷 | 자유 |
 | `K-Drone/Net/` | HTTP 수신 서버 | 자유 |
 | `K-Drone/Messenger/` | Slack 전송 | 자유 |
 | `K-Drone/Manager/` | 싱글턴 매니저: `KSingleton`(베이스), `KDataManager`(설정), `KNetworkManager`(수신 서버·Slack 전송) | 자유 |
-| `K-Drone/Utils/` | 공용 유틸: `klogger.py`(KLOG_* 로그 함수) | 자유 |
+| `K-Drone/Utils/` | 공용 유틸: `KLogger.py`(KLOG_* 로그 함수) | 자유 |
 | `Dockerfile`, `docker-compose.yml` | Docker 실행 (`.env`는 이미지에 넣지 않는다) | 자유 |
 | `deploy/` | Slack 앱 매니페스트, systemd 유닛, 환경 변수 예시 | 실제 토큰을 넣지 않는다 |
 
@@ -22,7 +22,7 @@
 - `slack`은 `slack_sdk`가 설치하는 패키지 이름과 겹치므로 패키지 이름으로 쓰지 않는다. (그래서 `Messenger`)
 - 전역으로 하나만 있어야 하는 관리 객체는 `Manager/`에 두고 `KSingleton`을 상속한다. 인스턴스는 생성자 대신 `get_instance()`로 얻는다.
 - 설정은 `KDataManager.get_instance().config`로 받는다. 환경 변수를 직접 읽지 않는다.
-- import는 `from <패키지>.<모듈> import ...` 형태로 쓴다. (`main.py`를 실행하면 `K-Drone/`이 import 경로가 된다)
+- import는 `from <패키지>.<모듈> import ...` 형태로 쓴다. (`KMain.py`를 실행하면 `K-Drone/`이 import 경로가 된다)
 
 ## 코딩 컨벤션 — 팀 Python 규칙
 모든 Python 코드는 아래 팀 규칙을 따른다.
@@ -80,14 +80,15 @@ class KDrone:
 ```
 
 ### 이 프로젝트 추가 규칙
-- 패키지 디렉터리는 PascalCase, 모듈 파일은 소문자 snake_case로 한다. (`Messenger/slack_client.py`) 리눅스는 대소문자를 구분하므로 import도 폴더 이름과 정확히 맞춘다.
+- 패키지 디렉터리는 PascalCase, 모듈 파일은 `K` + PascalCase로 그 파일의 대표 클래스 이름과 맞춘다. (`Messenger/KSlackClient.py` → `KSlackClient`, 진입점은 `KMain.py`) workspace의 C++ 프로젝트(`KMain.cpp`, `KLogger.h`)와 같은 규칙이다. `__init__.py`는 예외.
+- 리눅스는 대소문자를 구분하므로 import 경로도 폴더·파일 이름과 정확히 맞춘다. (`from Messenger.KSlackClient import KSlackClient`)
 - 라이브러리가 이름을 정해둔 재정의 메서드(`http.server`의 `do_GET`, `do_POST` 등)는 이름 규칙의 예외로 그대로 쓴다.
 - 로그 함수 `KLOG_DEBUG`, `KLOG_INFO`, `KLOG_WARN`, `KLOG_ERROR`는 STM·ESP·C++ 프로젝트와 이름을 맞추기 위해 대문자를 쓰는 예외다.
 - 인덱스처럼 바로 의미가 보이는 숫자는 상수화하지 않는다. 의미가 드러나지 않는 숫자는 알아보기 쉬운 이름의 상수로 만든다.
 - 타입 지정은 `mypy --strict`를 통과하는 수준을 유지한다.
 - 데이터 묶음은 `@dataclass(frozen=True)`로 만든다.
 - 문자열 조립은 f-string을 쓴다. 단, 로그 메시지는 printf 형식 인자로 넘긴다. (`KLOG_INFO("포트 %d", port)`)
-- 로그는 `Utils/klogger.py`의 `KLOG_*`로만 남긴다. `print()`나 `logging`을 직접 쓰지 않는다. 예외 트레이스백이 필요하면 `except` 안에서 `KLOG_ERROR(..., exc_info=True)`를 쓴다.
+- 로그는 `Utils/KLogger.py`의 `KLOG_*`로만 남긴다. `print()`나 `logging`을 직접 쓰지 않는다. 예외 트레이스백이 필요하면 `except` 안에서 `KLOG_ERROR(..., exc_info=True)`를 쓴다.
 
 ## 최소 구현 원칙 — Ponytail 기반
 공식 원칙: https://github.com/DietrichGebert/ponytail/blob/main/AGENTS.md
@@ -110,7 +111,7 @@ class KDrone:
 - 토큰(`SLACK_BOT_TOKEN`, `NOTIFY_TOKEN`)은 로그·응답·커밋에 남기지 않는다. 설정은 환경 변수로만 받는다.
 
 ## 검증 및 보고
-- 코드 변경 후 `cd K-Drone && mypy --strict main.py App Net Messenger Manager Utils`로 타입을 확인한다. (문서만 바꾼 경우 생략)
+- 코드 변경 후 `cd K-Drone && mypy --strict KMain.py App Net Messenger Manager Utils`로 타입을 확인한다. (문서만 바꾼 경우 생략)
 - HTTP 동작은 서버를 띄우고 `curl`로 `/health`, `/notify`(정상·인증 실패·잘못된 본문)를 확인한다.
 - 실제 Slack 워크스페이스 전송은 토큰 없이 확인할 수 없으므로, 실제 환경에서 확인해야 할 항목을 보고에 명시한다.
 - 사용자 변경을 보존하고, 완료 전에 diff를 확인해 작업 범위 밖 변경이 없는지 살핀다.

@@ -6,7 +6,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 # README의 설치 절차대로 /opt/pi5-slackbot 에 코드와 venv를 둔다.
-ExecStart=/opt/pi5-slackbot/.venv/bin/python /opt/pi5-slackbot/K-Drone/main.py
+ExecStart=/opt/pi5-slackbot/.venv/bin/python /opt/pi5-slackbot/K-Drone/KMain.py
 EnvironmentFile=/etc/pi5-slackbot.env
 Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 Restart=on-failure

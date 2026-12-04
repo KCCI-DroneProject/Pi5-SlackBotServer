@@ -37,7 +37,7 @@ python3 -m venv .venv
 ```bash
 cp deploy/pi5-slackbot.env.example .env   # 값 채우기 (.env는 git에서 제외됨)
 set -a; source .env; set +a
-.venv/bin/python K-Drone/main.py
+.venv/bin/python K-Drone/KMain.py
 ```
 
 | 환경 변수 | 필수 | 설명 |
@@ -161,14 +161,14 @@ Jenkins가 Pi5(`<pi5-ip>:8080`)에 접근할 수 있어야 한다. 같은 LAN이
 
 | 경로 | 내용 |
 | --- | --- |
-| `K-Drone/main.py` | 진입점. 로그 설정, 종료 시그널 처리 |
-| `K-Drone/Net/notify_server.py` | `KNotifyServer`: HTTP 수신 (`http.server`), 토큰 인증, 크기·시간 제한 |
-| `K-Drone/App/ci_event.py` | `KCiEvent`: 요청 검증, Slack 메시지 포맷 (mrkdwn 이스케이프) |
-| `K-Drone/Messenger/slack_client.py` | `KSlackClient`: 전송 큐·스레드, 재시도와 429 처리는 `slack_sdk`에 위임 |
-| `K-Drone/Manager/singleton.py` | `KSingleton`: 매니저 싱글턴 베이스 (`get_instance()`) |
-| `K-Drone/Manager/data_manager.py` | `KDataManager`: 환경 변수 설정(`KConfig`) 로드·제공 |
-| `K-Drone/Manager/network_manager.py` | `KNetworkManager`: 수신 서버·Slack 전송 시작·정지 |
-| `K-Drone/Utils/klogger.py` | `KLOG_DEBUG/INFO/WARN/ERROR`: 팀 공통 로그 함수 (logging 연결) |
+| `K-Drone/KMain.py` | 진입점. 로그 설정, 종료 시그널 처리 |
+| `K-Drone/Net/KNotifyServer.py` | `KNotifyServer`: HTTP 수신 (`http.server`), 토큰 인증, 크기·시간 제한 |
+| `K-Drone/App/KCiEvent.py` | `KCiEvent`: 요청 검증, Slack 메시지 포맷 (mrkdwn 이스케이프) |
+| `K-Drone/Messenger/KSlackClient.py` | `KSlackClient`: 전송 큐·스레드, 재시도와 429 처리는 `slack_sdk`에 위임 |
+| `K-Drone/Manager/KSingleton.py` | `KSingleton`: 매니저 싱글턴 베이스 (`get_instance()`) |
+| `K-Drone/Manager/KDataManager.py` | `KDataManager`: 환경 변수 설정(`KConfig`) 로드·제공 |
+| `K-Drone/Manager/KNetworkManager.py` | `KNetworkManager`: 수신 서버·Slack 전송 시작·정지 |
+| `K-Drone/Utils/KLogger.py` | `KLOG_DEBUG/INFO/WARN/ERROR`: 팀 공통 로그 함수 (logging 연결) |
 | `Dockerfile`, `docker-compose.yml` | Docker 실행 |
 | `res/` | 이미지 리소스 |
 | `deploy/` | Slack 앱 매니페스트, systemd 유닛, 환경 변수 예시 |

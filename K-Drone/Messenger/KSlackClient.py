@@ -10,7 +10,7 @@ from slack_sdk.http_retry.builtin_handlers import (
     ServerErrorRetryHandler,
 )
 
-from Utils.klogger import KLOG_INFO, KLOG_WARN, KLOG_ERROR
+from Utils.KLogger import KLOG_INFO, KLOG_WARN, KLOG_ERROR
 
 # Slack 장애가 길어져도 메모리가 계속 늘지 않게 하는 상한. 넘치면 가장 오래된 메시지를 버린다.
 MAX_QUEUE_SIZE = 100

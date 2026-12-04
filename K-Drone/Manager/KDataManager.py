@@ -1,8 +1,8 @@
 import os
 from dataclasses import dataclass
 
-from Manager.singleton import KSingleton
-from Utils.klogger import KLOG_ERROR
+from Manager.KSingleton import KSingleton
+from Utils.KLogger import KLOG_ERROR
 
 DEFAULT_NOTIFY_PORT = 8080
 MAX_PORT = 65535

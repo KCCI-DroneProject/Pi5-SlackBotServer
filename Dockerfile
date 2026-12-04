@@ -20,4 +20,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD python -c "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"NOTIFY_PORT\", \"8080\")}/health', timeout=3)"
 
 # exec 형식: python이 PID 1이 되어 docker stop의 SIGTERM을 직접 받고 정상 종료한다.
-CMD ["python", "K-Drone/main.py"]
+CMD ["python", "K-Drone/KMain.py"]

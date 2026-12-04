@@ -1,9 +1,9 @@
 
-from Manager.data_manager import KDataManager
-from Manager.singleton import KSingleton
-from Messenger.slack_client import KSlackClient
-from Net.notify_server import KNotifyServer
-from Utils.klogger import KLOG_INFO, KLOG_ERROR
+from Manager.KDataManager import KDataManager
+from Manager.KSingleton import KSingleton
+from Messenger.KSlackClient import KSlackClient
+from Net.KNotifyServer import KNotifyServer
+from Utils.KLogger import KLOG_INFO, KLOG_ERROR
 
 
 class KNetworkManager(KSingleton):

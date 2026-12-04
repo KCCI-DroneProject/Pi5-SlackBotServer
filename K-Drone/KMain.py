@@ -2,9 +2,9 @@ import signal
 import sys
 from types import FrameType
 
-from Manager.data_manager import KDataManager
-from Manager.network_manager import KNetworkManager
-from Utils.klogger import init_klogger, KLOG_INFO
+from Manager.KDataManager import KDataManager
+from Manager.KNetworkManager import KNetworkManager
+from Utils.KLogger import init_klogger, KLOG_INFO
 
 
 class KStopRequested(Exception):
