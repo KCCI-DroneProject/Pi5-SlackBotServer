@@ -1,13 +1,10 @@
-import logging
 import signal
 import sys
 from types import FrameType
 
-from Messenger.slack_client import KSlackClient
-from Net.notify_server import KNotifyServer
-from Utils.config import load_config
-
-logger = logging.getLogger("main")
+from Manager.data_manager import KDataManager
+from Manager.network_manager import KNetworkManager
+from Utils.klogger import init_klogger, KLOG_INFO
 
 
 class KStopRequested(Exception):
@@ -19,31 +16,23 @@ def on_stop_signal(signal_number: int, frame: FrameType | None) -> None:
 
 
 def main() -> int:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
+    init_klogger()
 
-    config = load_config()
-    if config is None:
+    if not KDataManager.get_instance().load():
         return 1
 
-    slack_client = KSlackClient(config.slack_bot_token, config.slack_default_channel)
-    try:
-        server = KNotifyServer(config.notify_port, config.notify_token, slack_client)
-    except OSError as error:
-        logger.error("포트 %d 열기 실패: %s", config.notify_port, error)
-        slack_client.stop()
+    network_manager = KNetworkManager.get_instance()
+    if not network_manager.start():
         return 1
 
     signal.signal(signal.SIGINT, on_stop_signal)
     signal.signal(signal.SIGTERM, on_stop_signal)
-    logger.info("알림 수신 대기: 0.0.0.0:%d", config.notify_port)
     try:
-        server.serve_forever()
+        network_manager.serve_forever()
     except KStopRequested as stop:
-        logger.info("종료 신호 수신 (%s), 정리 중...", stop.args[0])
+        KLOG_INFO("종료 신호 수신 (%s), 정리 중...", stop.args[0])
     finally:
-        # 수신을 먼저 닫고 전송 스레드를 정지한다.
-        server.server_close()
-        slack_client.stop()
+        network_manager.stop()
     return 0
 
 

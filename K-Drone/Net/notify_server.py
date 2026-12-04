@@ -1,17 +1,15 @@
 import hmac
-import logging
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
 from App.ci_event import KCiEventError, format_slack_text, parse_ci_event
 from Messenger.slack_client import KSlackClient, KSlackMessage
+from Utils.klogger import KLOG_DEBUG, KLOG_INFO, KLOG_WARN
 
 MAX_BODY_BYTES = 64 * 1024
 # 느린(또는 악의적인) 클라이언트가 연결을 붙잡지 못하게 하는 소켓 타임아웃.
 CLIENT_TIMEOUT_SECONDS = 5
-
-logger = logging.getLogger(__name__)
 
 
 class KNotifyServer(ThreadingHTTPServer):
@@ -57,7 +55,7 @@ class KNotifyRequestHandler(BaseHTTPRequestHandler):
         # 첫 불일치에서 멈추지 않는 비교로 응답 시간을 통한 토큰 추측을 막는다.
         authorization = self.headers.get("Authorization", "").encode()
         if not hmac.compare_digest(authorization, self.server.expected_authorization):
-            logger.warning("인증 실패한 /notify 요청 (%s)", self.client_address[0])
+            KLOG_WARN("인증 실패한 /notify 요청 (%s)", self.client_address[0])
             self._respond(HTTPStatus.UNAUTHORIZED, "unauthorized")
             return
 
@@ -81,7 +79,7 @@ class KNotifyRequestHandler(BaseHTTPRequestHandler):
             return
 
         self.server.slack_client.enqueue(KSlackMessage(text=format_slack_text(event), channel=event.channel))
-        logger.info("알림 접수: [%s] %s %s", event.event_type, event.project, event.status)
+        KLOG_INFO("알림 접수: [%s] %s %s", event.event_type, event.project, event.status)
         self._respond(HTTPStatus.ACCEPTED, "queued")
 
     def _respond(self, status: HTTPStatus, text: str) -> None:
@@ -95,5 +93,5 @@ class KNotifyRequestHandler(BaseHTTPRequestHandler):
         self.close_connection = True
 
     def log_message(self, format: str, *args: object) -> None:
-        # 기본 접근 로그(stderr)는 끄고 필요한 것만 logger로 남긴다.
-        logger.debug(format, *args)
+        # 기본 접근 로그(stderr)는 끄고 DEBUG 수준으로만 남긴다.
+        KLOG_DEBUG(format, *args)
