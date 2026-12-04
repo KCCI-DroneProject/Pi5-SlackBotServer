@@ -4,8 +4,8 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
-from app.ci_event import KCiEventError, format_slack_text, parse_ci_event
-from messenger.slack_client import KSlackClient, KSlackMessage
+from App.ci_event import KCiEventError, format_slack_text, parse_ci_event
+from Messenger.slack_client import KSlackClient, KSlackMessage
 
 MAX_BODY_BYTES = 64 * 1024
 # 느린(또는 악의적인) 클라이언트가 연결을 붙잡지 못하게 하는 소켓 타임아웃.

@@ -3,9 +3,9 @@ import signal
 import sys
 from types import FrameType
 
-from messenger.slack_client import KSlackClient
-from net.notify_server import KNotifyServer
-from utils.config import load_config
+from Messenger.slack_client import KSlackClient
+from Net.notify_server import KNotifyServer
+from Utils.config import load_config
 
 logger = logging.getLogger("main")
 
