@@ -1,0 +1,26 @@
+# 파이썬
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# 비밀 값 (Slack 토큰 등)
+.env
+*.env
+
+# 에디터·IDE
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*~
+
+# OS
+.DS_Store
+
+# 로그
+*.log

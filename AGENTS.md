@@ -1,0 +1,112 @@
+# Pi5-SlackBotServer 작업 규칙
+
+## 프로젝트
+- Raspberry Pi 5(Linux, aarch64)에서 동작하는 CI/CD 알림용 Slack 봇 서버다. Python 3.10 이상.
+- CI가 `POST /notify`로 보낸 이벤트를 Slack Web API(`chat.postMessage`)로 전달한다.
+- 외부 의존성은 `requirements.txt`의 `slack_sdk` 하나다. HTTP 수신은 표준 라이브러리 `http.server`를 쓴다.
+- 사용자와의 설명 및 주석은 한국어를 기본으로 하고, 코드 식별자는 영어로 작성한다.
+
+## 폴더 구조
+| 경로 | 내용 | 수정 |
+| --- | --- | --- |
+| `K-Drone/main.py` | 진입점 | 자유 |
+| `K-Drone/app/` | CI 이벤트 검증, 메시지 포맷 | 자유 |
+| `K-Drone/net/` | HTTP 수신 서버 | 자유 |
+| `K-Drone/messenger/` | Slack 전송 | 자유 |
+| `K-Drone/utils/` | 설정 등 공용 | 자유 |
+| `Dockerfile`, `docker-compose.yml` | Docker 실행 (`.env`는 이미지에 넣지 않는다) | 자유 |
+| `deploy/` | Slack 앱 매니페스트, systemd 유닛, 환경 변수 예시 | 실제 토큰을 넣지 않는다 |
+
+- 모듈은 패키지 디렉터리(`__init__.py` 포함) 안에 둔다. 새 기능 묶음이 생기면 `K-Drone/` 아래에 패키지를 추가한다.
+- `slack`은 `slack_sdk`가 설치하는 패키지 이름과 겹치므로 패키지 이름으로 쓰지 않는다. (그래서 `messenger`)
+- import는 `from <패키지>.<모듈> import ...` 형태로 쓴다. (`main.py`를 실행하면 `K-Drone/`이 import 경로가 된다)
+
+## 코딩 컨벤션 — 팀 Python 규칙
+모든 Python 코드는 아래 팀 규칙을 따른다.
+
+### 하지 말아야 할 것
+- 없음
+
+### 하면 좋은 것
+- 매개변수에 타입을 지정한다. (자동완성이 되고 타입을 추측할 필요가 없다) 반환값도 지정한다.
+- 모듈화할 때는 디렉터리를 하나 만들고 `__init__.py`를 둔다.
+
+### 이름 규칙
+| 대상 | 규칙 | 예시 |
+| --- | --- | --- |
+| 클래스 | `K` + PascalCase | `KTest`, `KSlackClient` |
+| 함수·메서드 | snake_case (Python 관례) | `get_area_of_circle()`, `parse_ci_event()` |
+| 이벤트 함수 | 함수 규칙 + `on_` 접두사 (언어와 무관한 공통 규칙) | `on_collision()`, `on_low_battery()`, `on_signal_lost()` |
+| 변수·매개변수 | snake_case | `x_pos`, `y_pos` |
+| 상수 | 대문자 + SNAKE_CASE | `MAX_CLIENTS`, `MAX_COMMANDS` |
+
+```python
+MAX_CLIENTS = 100
+MAX_COMMANDS = 300
+
+
+class KTest:
+    def __init__(self, value: int):
+        self.value = value
+
+    def print_value(self) -> None:
+        print(self.value)
+
+
+def get_area_of_circle(radius: float) -> float:
+    PI = 3.14
+    return radius ** 2 * PI
+
+
+class KDrone:
+    # 드론 충돌 발생
+    def on_collision(self) -> None:
+        pass
+
+    # 배터리 잔량 부족
+    def on_low_battery(self) -> None:
+        pass
+
+    # 배터리 소진
+    def on_battery_depleted(self) -> None:
+        pass
+
+    # 통신 두절
+    def on_signal_lost(self) -> None:
+        pass
+```
+
+### 이 프로젝트 추가 규칙
+- 패키지·모듈 파일 이름은 소문자 snake_case로 한다. (`messenger/slack_client.py`)
+- 라이브러리가 이름을 정해둔 재정의 메서드(`http.server`의 `do_GET`, `do_POST` 등)는 이름 규칙의 예외로 그대로 쓴다.
+- 인덱스처럼 바로 의미가 보이는 숫자는 상수화하지 않는다. 의미가 드러나지 않는 숫자는 알아보기 쉬운 이름의 상수로 만든다.
+- 타입 지정은 `mypy --strict`를 통과하는 수준을 유지한다.
+- 데이터 묶음은 `@dataclass(frozen=True)`로 만든다.
+- 문자열 조립은 f-string을 쓴다. 단, `logging` 호출은 `%s` 인자 방식으로 넘긴다.
+
+## 최소 구현 원칙 — Ponytail 기반
+공식 원칙: https://github.com/DietrichGebert/ponytail/blob/main/AGENTS.md
+이 문서는 프로젝트용 요약 규칙이며 플러그인 설치나 훅·명령어 활성화를 의미하지 않는다.
+
+- 요구사항을 완전히 만족하는 가장 작은 변경을 선택한다. 요청하지 않은 기능, 미래용 옵션, 래퍼, 추상화 계층은 추가하지 않는다.
+- 기존 프로젝트 구현 → Python 표준 라이브러리 → 이미 쓰는 의존성(`slack_sdk`) → 필요한 최소 직접 구현 순서로 검토한다. 몇 줄을 줄이려고 의존성을 추가하지 않는다.
+- 줄 수보다 가독성과 정확성을 우선한다. 난해한 한 줄 표현, 메타프로그래밍 남용, 의미 없는 축약을 피한다.
+- 변경 전에 호출부와 영향을 받는 코드를 검색한다. 공통 원인을 한 곳에서 고치고 필요한 연결부까지 완료한다.
+- 입력 검증, 인증, 오류 처리, 타임아웃, 재시도·큐 상한, 스레드 안전성은 간결화를 이유로 제거하지 않는다.
+- 주석은 코드로 드러나지 않는 이유를 짧게 설명한다. 알려진 임시 제약은 `shortcut: <제약>, <개선이 필요한 조건>`으로 기록한다.
+- 검색은 `rg`(없으면 `grep -rn`)로 범위를 좁히고, 이미 확인한 내용을 불필요하게 다시 읽지 않는다. 문서·로그·답변은 필요한 정보 위주로 유지한다.
+
+## 서버 구현 규칙
+- 스레드 간 공유 데이터는 `threading.Lock` / `threading.Condition`을 `with` 블록으로 보호한다. 락을 잡은 채로 네트워크 I/O를 하지 않는다.
+- 대기는 바쁜 루프 대신 `Condition.wait_for`, `Event.wait` 등을 쓴다.
+- 외부 입력(HTTP 요청)은 크기·시간 제한과 인증을 거친 뒤 처리한다. 수신 스레드가 Slack 전송 때문에 막히지 않게 큐로 분리한다.
+- Slack 메시지에 넣는 사용자 입력은 mrkdwn 이스케이프(`&`, `<`, `>`)를 거친다. (`<!channel>` 등 멘션 주입 방지)
+- 백그라운드 스레드는 예상 못 한 예외로 죽지 않게 로그를 남기고 계속한다.
+- 토큰(`SLACK_BOT_TOKEN`, `NOTIFY_TOKEN`)은 로그·응답·커밋에 남기지 않는다. 설정은 환경 변수로만 받는다.
+
+## 검증 및 보고
+- 코드 변경 후 `cd K-Drone && mypy --strict main.py app net messenger utils`로 타입을 확인한다. (문서만 바꾼 경우 생략)
+- HTTP 동작은 서버를 띄우고 `curl`로 `/health`, `/notify`(정상·인증 실패·잘못된 본문)를 확인한다.
+- 실제 Slack 워크스페이스 전송은 토큰 없이 확인할 수 없으므로, 실제 환경에서 확인해야 할 항목을 보고에 명시한다.
+- 사용자 변경을 보존하고, 완료 전에 diff를 확인해 작업 범위 밖 변경이 없는지 살핀다.
+- 결과는 변경 내용과 검증 결과를 간결하게 보고한다. 확인하지 못한 동작과 실제 남은 제약이 있으면 명시한다.

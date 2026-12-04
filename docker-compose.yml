@@ -1,0 +1,16 @@
+services:
+  slackbot:
+    build: .
+    image: pi5-slackbot
+    container_name: pi5-slackbot
+    # 죽거나 Pi가 재부팅돼도 다시 뜬다. (docker compose stop/down 으로 멈춘 경우는 제외)
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${NOTIFY_PORT:-8080}:${NOTIFY_PORT:-8080}"
+    # 24시간 실행 시 SD 카드가 로그로 차지 않게 크기를 제한한다.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

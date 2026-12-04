@@ -1,0 +1,13 @@
+# 토큰이 이미지에 들어가지 않게 한다. (.env는 compose의 env_file로만 넘긴다)
+.env
+*.env
+
+.git
+.venv
+venv
+.vscode
+**/__pycache__
+**/*.pyc
+.mypy_cache
+deploy
+*.md
