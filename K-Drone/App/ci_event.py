@@ -18,6 +18,8 @@ STATUS_EMOJIS = {
     "running": ":hourglass_flowing_sand:",
     "cancelled": ":no_entry_sign:",
     "canceled": ":no_entry_sign:",
+    "aborted": ":no_entry_sign:",  # Jenkins ABORTED
+    "unstable": ":warning:",  # Jenkins UNSTABLE (테스트 일부 실패 등)
 }
 
 

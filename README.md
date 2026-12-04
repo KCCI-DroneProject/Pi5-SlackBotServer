@@ -5,7 +5,7 @@ Slack notification bot for CI/CD pipelines, providing real-time build status, te
 Raspberry Pi 5에서 동작하는 Python 서버다. (Python 3.10 이상, 외부 의존성은 `slack_sdk` 하나) CI 파이프라인이 HTTP로 이벤트를 보내면 Slack 채널에 메시지로 전달한다.
 
 ```
-CI (GitHub Actions, Jenkins, ...) ──POST /notify──▶ Pi5-SlackBotServer ──chat.postMessage──▶ Slack 채널
+Jenkins (빌드 후) ──POST /notify──▶ Pi5-SlackBotServer ──chat.postMessage──▶ Slack 채널
 ```
 
 ## 1. Slack 앱 만들기
@@ -108,43 +108,64 @@ curl -fsS -X POST http://<pi5-주소>:8080/notify \
   -d '{"type":"build","status":"failure","project":"Pi5-ControlServer","branch":"main","commit":"77683bb","message":"3개 테스트 실패"}'
 ```
 
-### GitHub Actions
+### Jenkins
 
-```yaml
-- name: Notify Slack
-  if: always()
-  # ${{ }} 값은 run 스크립트에 직접 넣지 않고 env로 넘긴다. (브랜치 이름 등을 통한 스크립트 주입 방지)
-  env:
-    SLACKBOT_URL: ${{ secrets.SLACKBOT_URL }}
-    NOTIFY_TOKEN: ${{ secrets.SLACKBOT_NOTIFY_TOKEN }}
-    STATUS: ${{ job.status }}
-    PROJECT: ${{ github.repository }}
-    BRANCH: ${{ github.ref_name }}
-    COMMIT: ${{ github.sha }}
-    RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-  run: |
-    jq -n --arg status "$STATUS" --arg project "$PROJECT" --arg branch "$BRANCH" \
-          --arg commit "$COMMIT" --arg url "$RUN_URL" \
-          '{type:"build", status:$status, project:$project, branch:$branch, commit:$commit, url:$url}' |
-    curl -fsS -X POST "$SLACKBOT_URL/notify" \
-      -H "Authorization: Bearer $NOTIFY_TOKEN" \
-      -H "Content-Type: application/json" \
-      --data-binary @-
+**push 감지** (둘 중 하나)
+- GitHub Webhook: 저장소 Settings → Webhooks에 `http://<jenkins주소>/github-webhook/` 등록, Job에서 *GitHub hook trigger for GITScm polling* 체크. 즉시 반응하지만 GitHub가 Jenkins에 접근할 수 있어야 한다. (사내망·Pi라면 Cloudflare Tunnel 등 필요)
+- Poll SCM: Job의 *Poll SCM*에 `H/5 * * * *`. 외부 접속이 필요 없고 최대 5분 늦게 반응한다.
+
+**토큰 등록**: Jenkins 관리 → Credentials에 *Secret text*로 `NOTIFY_TOKEN` 값을 넣고 ID를 `slackbot-notify-token`으로 한다. Jenkinsfile에 토큰을 직접 쓰지 않는다.
+
+**Jenkinsfile** (빌드 에이전트에 `jq`, `curl` 필요)
+
+```groovy
+pipeline {
+    agent any
+    environment {
+        SLACKBOT_URL = 'http://<pi5-ip>:8080'
+    }
+    stages {
+        stage('Build') {
+            steps {
+                sh 'echo build'   // 실제 빌드·테스트
+            }
+        }
+    }
+    post {
+        always {
+            // currentBuild는 Groovy 값이라 환경 변수로 넘긴다.
+            // sh는 ''' 문자열로 써서 Groovy가 아닌 셸이 변수를 풀게 한다. (토큰이 Groovy 문자열에 섞이지 않음)
+            withEnv(["BUILD_STATUS=${currentBuild.currentResult}"]) {
+                withCredentials([string(credentialsId: 'slackbot-notify-token', variable: 'NOTIFY_TOKEN')]) {
+                    sh '''
+                        jq -n --arg status "$BUILD_STATUS" --arg project "$JOB_NAME" --arg branch "${GIT_BRANCH:-}" \
+                              --arg commit "${GIT_COMMIT:-}" --arg url "$BUILD_URL" \
+                              '{type:"build", status:($status|ascii_downcase), project:$project, branch:$branch, commit:$commit, url:$url}' |
+                        curl -fsS -X POST "$SLACKBOT_URL/notify" \
+                             -H "Authorization: Bearer $NOTIFY_TOKEN" \
+                             -H "Content-Type: application/json" \
+                             --data-binary @- || echo "Slack 알림 전송 실패 (빌드 결과에는 영향 없음)"
+                    '''
+                }
+            }
+        }
+    }
+}
 ```
 
-`job.status`는 `success` / `failure` / `cancelled` 중 하나라서 그대로 아이콘에 매핑된다.
+Jenkins 결과값 `SUCCESS` / `FAILURE` / `UNSTABLE` / `ABORTED`는 소문자로 바뀌어 각각 ✅ / ❌ / ⚠️ / 🚫 아이콘이 된다.
 
-CI 러너가 Pi5에 접근할 수 있어야 한다. 같은 LAN의 self-hosted 러너면 그대로 쓰면 되고, GitHub 호스팅 러너라면 Tailscale이나 Cloudflare Tunnel 같은 터널이 필요하다. 이 서버는 HTTP만 지원하므로 인터넷에 직접 노출하지 말고 TLS를 처리하는 터널이나 리버스 프록시 뒤에 둔다.
+Jenkins가 Pi5(`<pi5-ip>:8080`)에 접근할 수 있어야 한다. 같은 LAN이면 그대로 되고, 아니라면 Tailscale 같은 터널을 쓴다. 이 서버는 HTTP만 지원하므로 인터넷에 직접 노출하지 않는다.
 
 ## 구조
 
 | 경로 | 내용 |
 | --- | --- |
 | `K-Drone/main.py` | 진입점. 로그 설정, 종료 시그널 처리 |
-| `K-Drone/net/notify_server.py` | `KNotifyServer`: HTTP 수신 (`http.server`), 토큰 인증, 크기·시간 제한 |
-| `K-Drone/app/ci_event.py` | `KCiEvent`: 요청 검증, Slack 메시지 포맷 (mrkdwn 이스케이프) |
-| `K-Drone/messenger/slack_client.py` | `KSlackClient`: 전송 큐·스레드, 재시도와 429 처리는 `slack_sdk`에 위임 |
-| `K-Drone/utils/config.py` | `KConfig`: 환경 변수 |
+| `K-Drone/Net/notify_server.py` | `KNotifyServer`: HTTP 수신 (`http.server`), 토큰 인증, 크기·시간 제한 |
+| `K-Drone/App/ci_event.py` | `KCiEvent`: 요청 검증, Slack 메시지 포맷 (mrkdwn 이스케이프) |
+| `K-Drone/Messenger/slack_client.py` | `KSlackClient`: 전송 큐·스레드, 재시도와 429 처리는 `slack_sdk`에 위임 |
+| `K-Drone/Utils/config.py` | `KConfig`: 환경 변수 |
 | `Dockerfile`, `docker-compose.yml` | Docker 실행 |
 | `res/` | 이미지 리소스 |
 | `deploy/` | Slack 앱 매니페스트, systemd 유닛, 환경 변수 예시 |

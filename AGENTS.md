@@ -10,15 +10,15 @@
 | 경로 | 내용 | 수정 |
 | --- | --- | --- |
 | `K-Drone/main.py` | 진입점 | 자유 |
-| `K-Drone/app/` | CI 이벤트 검증, 메시지 포맷 | 자유 |
-| `K-Drone/net/` | HTTP 수신 서버 | 자유 |
-| `K-Drone/messenger/` | Slack 전송 | 자유 |
-| `K-Drone/utils/` | 설정 등 공용 | 자유 |
+| `K-Drone/App/` | CI 이벤트 검증, 메시지 포맷 | 자유 |
+| `K-Drone/Net/` | HTTP 수신 서버 | 자유 |
+| `K-Drone/Messenger/` | Slack 전송 | 자유 |
+| `K-Drone/Utils/` | 설정 등 공용 | 자유 |
 | `Dockerfile`, `docker-compose.yml` | Docker 실행 (`.env`는 이미지에 넣지 않는다) | 자유 |
 | `deploy/` | Slack 앱 매니페스트, systemd 유닛, 환경 변수 예시 | 실제 토큰을 넣지 않는다 |
 
 - 모듈은 패키지 디렉터리(`__init__.py` 포함) 안에 둔다. 새 기능 묶음이 생기면 `K-Drone/` 아래에 패키지를 추가한다.
-- `slack`은 `slack_sdk`가 설치하는 패키지 이름과 겹치므로 패키지 이름으로 쓰지 않는다. (그래서 `messenger`)
+- `slack`은 `slack_sdk`가 설치하는 패키지 이름과 겹치므로 패키지 이름으로 쓰지 않는다. (그래서 `Messenger`)
 - import는 `from <패키지>.<모듈> import ...` 형태로 쓴다. (`main.py`를 실행하면 `K-Drone/`이 import 경로가 된다)
 
 ## 코딩 컨벤션 — 팀 Python 규칙
@@ -77,7 +77,7 @@ class KDrone:
 ```
 
 ### 이 프로젝트 추가 규칙
-- 패키지·모듈 파일 이름은 소문자 snake_case로 한다. (`messenger/slack_client.py`)
+- 패키지 디렉터리는 PascalCase, 모듈 파일은 소문자 snake_case로 한다. (`Messenger/slack_client.py`) 리눅스는 대소문자를 구분하므로 import도 폴더 이름과 정확히 맞춘다.
 - 라이브러리가 이름을 정해둔 재정의 메서드(`http.server`의 `do_GET`, `do_POST` 등)는 이름 규칙의 예외로 그대로 쓴다.
 - 인덱스처럼 바로 의미가 보이는 숫자는 상수화하지 않는다. 의미가 드러나지 않는 숫자는 알아보기 쉬운 이름의 상수로 만든다.
 - 타입 지정은 `mypy --strict`를 통과하는 수준을 유지한다.
@@ -105,7 +105,7 @@ class KDrone:
 - 토큰(`SLACK_BOT_TOKEN`, `NOTIFY_TOKEN`)은 로그·응답·커밋에 남기지 않는다. 설정은 환경 변수로만 받는다.
 
 ## 검증 및 보고
-- 코드 변경 후 `cd K-Drone && mypy --strict main.py app net messenger utils`로 타입을 확인한다. (문서만 바꾼 경우 생략)
+- 코드 변경 후 `cd K-Drone && mypy --strict main.py App Net Messenger Utils`로 타입을 확인한다. (문서만 바꾼 경우 생략)
 - HTTP 동작은 서버를 띄우고 `curl`로 `/health`, `/notify`(정상·인증 실패·잘못된 본문)를 확인한다.
 - 실제 Slack 워크스페이스 전송은 토큰 없이 확인할 수 없으므로, 실제 환경에서 확인해야 할 항목을 보고에 명시한다.
 - 사용자 변경을 보존하고, 완료 전에 diff를 확인해 작업 범위 밖 변경이 없는지 살핀다.
