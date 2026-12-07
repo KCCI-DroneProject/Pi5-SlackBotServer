@@ -3,12 +3,9 @@ import os
 from dataclasses import asdict, dataclass
 
 from Manager.KSingleton import KSingleton
+from System.KDefine import MAX_PORT, MIN_NOTIFY_TOKEN_LENGTH
 from Utils.KLogger import KLOG_ERROR
 from Utils.KPath import get_config_path
-
-MAX_PORT = 65535
-# 추측 가능한 짧은 토큰을 막기 위한 최소 길이. (openssl rand -hex 32 권장)
-MIN_NOTIFY_TOKEN_LENGTH = 16
 
 
 @dataclass(frozen=True)

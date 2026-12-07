@@ -1,0 +1,25 @@
+# 프로그램 정보
+APP_NAME = "Pi5-SlackBot"
+APP_VERSION = "0.1.0"
+
+# 설정 검사 기준
+MAX_PORT = 65535
+# 추측 가능한 짧은 토큰을 막기 위한 최소 길이. (openssl rand -hex 32 권장)
+MIN_NOTIFY_TOKEN_LENGTH = 16
+
+# HTTP 수신
+# 모든 네트워크에서 받는다. 127.0.0.1로 열면 다른 기기·Docker 포트 연결로 접속할 수 없다.
+HTTP_LISTEN_HOST = "0.0.0.0"
+HTTP_MAX_BODY_BYTES = 64 * 1024
+# 느린(또는 악의적인) 클라이언트가 연결을 붙잡지 못하게 하는 소켓 타임아웃.
+HTTP_CLIENT_TIMEOUT_SECONDS = 5
+
+# Slack 전송
+# Slack 장애가 길어져도 메모리가 계속 늘지 않게 하는 상한. 넘치면 가장 오래된 메시지를 버린다.
+SLACK_MAX_QUEUE_SIZE = 100
+SLACK_MAX_RETRY_COUNT = 2
+SLACK_REQUEST_TIMEOUT_SECONDS = 10
+# 종료 시 전송 중인 요청(재시도 대기 포함)을 기다리는 최대 시간.
+SLACK_STOP_TIMEOUT_SECONDS = 15
+# users.conversations 한 페이지 크기 (Slack 권장 최대 200)
+SLACK_CONVERSATION_PAGE_SIZE = 200

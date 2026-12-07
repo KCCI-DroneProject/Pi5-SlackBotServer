@@ -3,6 +3,7 @@ from types import FrameType
 
 from Manager.KDataManager import KDataManager
 from Manager.KNetworkManager import KNetworkManager
+from System.KDefine import APP_NAME, APP_VERSION
 from Utils.KLogger import init_klogger, KLOG_INFO
 
 
@@ -17,6 +18,7 @@ def on_stop_signal(signal_number: int, frame: FrameType | None) -> None:
 class KApp:
     def init(self) -> bool:
         init_klogger()
+        KLOG_INFO("%s v%s 시작", APP_NAME, APP_VERSION)
 
         if not KDataManager.get_instance().init():
             return False

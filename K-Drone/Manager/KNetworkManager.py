@@ -3,10 +3,8 @@ from Manager.KDataManager import KDataManager
 from Manager.KSingleton import KSingleton
 from Net.KHttpServer import KHttpServer
 from Net.KSlackClient import KSlackClient
+from System.KDefine import HTTP_LISTEN_HOST
 from Utils.KLogger import KLOG_INFO, KLOG_ERROR
-
-# 모든 네트워크에서 받는다. 127.0.0.1로 열면 다른 기기·Docker 포트 연결로 접속할 수 없다.
-LISTEN_HOST = "0.0.0.0"
 
 
 class KNetworkManager(KSingleton):
@@ -19,7 +17,7 @@ class KNetworkManager(KSingleton):
         config = KDataManager.get_instance().config
         self.slack_client = KSlackClient(config.slack_bot_token, config.slack_default_channel)
         try:
-            self.http_server = KHttpServer(LISTEN_HOST, config.notify_port, config.notify_token, self.slack_client)
+            self.http_server = KHttpServer(HTTP_LISTEN_HOST, config.notify_port, config.notify_token, self.slack_client)
         except OSError as error:
             KLOG_ERROR("포트 %d 열기 실패: %s", config.notify_port, error)
             self.deinit()

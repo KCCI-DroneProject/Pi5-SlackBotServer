@@ -13,6 +13,7 @@
 | `K-Drone/App/` | 앱 시작·실행·종료(`KApp`), CI 이벤트 검증, 메시지 포맷 | 자유 |
 | `K-Drone/Net/` | HTTP 수신 서버(`KHttpServer`), Slack 전송(`KSlackClient`) | 자유 |
 | `K-Drone/Manager/` | 싱글턴 매니저: `KSingleton`(베이스), `KDataManager`(설정), `KNetworkManager`(수신 서버·Slack 전송) | 자유 |
+| `K-Drone/System/` | `KDefine.py`: 프로그램 이름·버전, 공용 상수 | 자유 |
 | `K-Drone/Utils/` | 공용 유틸: `KLogger.py`(KLOG_* 로그 함수), `KPath.py`(프로젝트 경로) | 자유 |
 | `Dockerfile`, `docker-compose.yml` | Docker 실행 (`Config/`는 이미지에 넣지 않는다) | 자유 |
 | `Config/` | `config.json` (없으면 실행 시 자동 생성) | 커밋하지 않는다 |
@@ -84,7 +85,7 @@ class KDrone:
 - 리눅스는 대소문자를 구분하므로 import 경로도 폴더·파일 이름과 정확히 맞춘다. (`from Net.KSlackClient import KSlackClient`)
 - 라이브러리가 이름을 정해둔 재정의 메서드(`http.server`의 `do_GET`, `do_POST` 등)는 이름 규칙의 예외로 그대로 쓴다.
 - 로그 함수 `KLOG_DEBUG`, `KLOG_INFO`, `KLOG_WARN`, `KLOG_ERROR`는 STM·ESP·C++ 프로젝트와 이름을 맞추기 위해 대문자를 쓰는 예외다.
-- 인덱스처럼 바로 의미가 보이는 숫자는 상수화하지 않는다. 의미가 드러나지 않는 숫자는 알아보기 쉬운 이름의 상수로 만든다.
+- 인덱스처럼 바로 의미가 보이는 숫자는 상수화하지 않는다. 의미가 드러나지 않는 숫자는 알아보기 쉬운 이름의 상수로 만든다. 서버 동작 상수는 `System/KDefine.py`에, 메시지·로그 형식처럼 한 모듈의 내용인 상수는 그 모듈에 둔다.
 - 타입 지정은 `mypy --strict`를 통과하는 수준을 유지한다.
 - 데이터 묶음은 `@dataclass(frozen=True)`로 만든다.
 - 문자열 조립은 f-string을 쓴다. 단, 로그 메시지는 printf 형식 인자로 넘긴다. (`KLOG_INFO("포트 %d", port)`)
@@ -111,7 +112,7 @@ class KDrone:
 - 토큰(`slack_bot_token`, `notify_token`)은 로그·응답·커밋에 남기지 않는다. 설정은 `Config/config.json`으로만 받는다.
 
 ## 검증 및 보고
-- 코드 변경 후 `cd K-Drone && mypy --strict KMain.py App Net Manager Utils`로 타입을 확인한다. (문서만 바꾼 경우 생략)
+- 코드 변경 후 `cd K-Drone && mypy --strict KMain.py App Net Manager System Utils`로 타입을 확인한다. (문서만 바꾼 경우 생략)
 - HTTP 동작은 서버를 띄우고 `curl`로 `/health`, `/notify`(정상·인증 실패·잘못된 본문)를 확인한다.
 - 실제 Slack 워크스페이스 전송은 토큰 없이 확인할 수 없으므로, 실제 환경에서 확인해야 할 항목을 보고에 명시한다.
 - 사용자 변경을 보존하고, 완료 전에 diff를 확인해 작업 범위 밖 변경이 없는지 살핀다.

@@ -10,16 +10,14 @@ from slack_sdk.http_retry.builtin_handlers import (
     ServerErrorRetryHandler,
 )
 
+from System.KDefine import (
+    SLACK_CONVERSATION_PAGE_SIZE,
+    SLACK_MAX_QUEUE_SIZE,
+    SLACK_MAX_RETRY_COUNT,
+    SLACK_REQUEST_TIMEOUT_SECONDS,
+    SLACK_STOP_TIMEOUT_SECONDS,
+)
 from Utils.KLogger import KLOG_INFO, KLOG_WARN, KLOG_ERROR
-
-# Slack 장애가 길어져도 메모리가 계속 늘지 않게 하는 상한. 넘치면 가장 오래된 메시지를 버린다.
-MAX_QUEUE_SIZE = 100
-MAX_RETRY_COUNT = 2
-REQUEST_TIMEOUT_SECONDS = 10
-# 종료 시 전송 중인 요청(재시도 대기 포함)을 기다리는 최대 시간.
-STOP_TIMEOUT_SECONDS = 15
-# users.conversations 한 페이지 크기 (Slack 권장 최대 200)
-CONVERSATION_PAGE_SIZE = 200
 
 
 @dataclass(frozen=True)
@@ -42,11 +40,11 @@ class KSlackClient:
         # 연결 오류·5xx·429(Retry-After 준수) 재시도는 slack_sdk에 맡긴다.
         self.web_client = WebClient(
             token=bot_token,
-            timeout=REQUEST_TIMEOUT_SECONDS,
+            timeout=SLACK_REQUEST_TIMEOUT_SECONDS,
             retry_handlers=[
-                ConnectionErrorRetryHandler(max_retry_count=MAX_RETRY_COUNT),
-                ServerErrorRetryHandler(max_retry_count=MAX_RETRY_COUNT),
-                RateLimitErrorRetryHandler(max_retry_count=MAX_RETRY_COUNT),
+                ConnectionErrorRetryHandler(max_retry_count=SLACK_MAX_RETRY_COUNT),
+                ServerErrorRetryHandler(max_retry_count=SLACK_MAX_RETRY_COUNT),
+                RateLimitErrorRetryHandler(max_retry_count=SLACK_MAX_RETRY_COUNT),
             ],
         )
         self.queue: deque[KSlackMessage] = deque()
@@ -58,7 +56,7 @@ class KSlackClient:
 
     def enqueue(self, message: KSlackMessage) -> None:
         with self.condition:
-            if len(self.queue) >= MAX_QUEUE_SIZE:
+            if len(self.queue) >= SLACK_MAX_QUEUE_SIZE:
                 self.queue.popleft()
                 KLOG_WARN("Slack 전송 큐가 가득 차 가장 오래된 메시지를 버렸습니다.")
             self.queue.append(message)
@@ -68,7 +66,7 @@ class KSlackClient:
         with self.condition:
             self.stopping = True
             self.condition.notify()
-        self.worker.join(timeout=STOP_TIMEOUT_SECONDS)
+        self.worker.join(timeout=SLACK_STOP_TIMEOUT_SECONDS)
 
     def _run(self) -> None:
         while True:
@@ -115,7 +113,7 @@ class KSlackClient:
         """봇이 초대된 공개·비공개 채널 ID 목록. 초대·추방이 바로 반영되도록 매번 조회한다."""
         channel_ids: list[str] = []
         for page in self.web_client.users_conversations(
-            types="public_channel,private_channel", exclude_archived=True, limit=CONVERSATION_PAGE_SIZE
+            types="public_channel,private_channel", exclude_archived=True, limit=SLACK_CONVERSATION_PAGE_SIZE
         ):
             channel_ids.extend(channel["id"] for channel in page["channels"])
         return channel_ids

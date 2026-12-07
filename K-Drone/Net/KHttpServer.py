@@ -5,11 +5,8 @@ from urllib.parse import urlsplit
 
 from App.KCiEvent import KCiEventError, format_slack_text, parse_ci_event
 from Net.KSlackClient import KSlackClient, KSlackMessage
+from System.KDefine import APP_NAME, HTTP_CLIENT_TIMEOUT_SECONDS, HTTP_MAX_BODY_BYTES
 from Utils.KLogger import KLOG_DEBUG, KLOG_INFO, KLOG_WARN
-
-MAX_BODY_BYTES = 64 * 1024
-# 느린(또는 악의적인) 클라이언트가 연결을 붙잡지 못하게 하는 소켓 타임아웃.
-CLIENT_TIMEOUT_SECONDS = 5
 
 
 """
@@ -28,9 +25,9 @@ class KHttpServer(ThreadingHTTPServer):
 
 class KHttpRequestHandler(BaseHTTPRequestHandler):
     server: KHttpServer
-    timeout = CLIENT_TIMEOUT_SECONDS
+    timeout = HTTP_CLIENT_TIMEOUT_SECONDS
     # 응답 헤더에 파이썬 버전을 노출하지 않는다.
-    server_version = "Pi5-SlackBot"
+    server_version = APP_NAME
     sys_version = ""
 
     def do_GET(self) -> None:
@@ -66,8 +63,8 @@ class KHttpRequestHandler(BaseHTTPRequestHandler):
             self._respond(HTTPStatus.BAD_REQUEST, "invalid Content-Length")
             return
         length = int(length_text)
-        if length > MAX_BODY_BYTES:
-            self._respond(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, f"body too large (max {MAX_BODY_BYTES} bytes)")
+        if length > HTTP_MAX_BODY_BYTES:
+            self._respond(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, f"body too large (max {HTTP_MAX_BODY_BYTES} bytes)")
             return
 
         body = self.rfile.read(length)
