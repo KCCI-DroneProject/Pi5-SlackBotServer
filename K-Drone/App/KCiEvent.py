@@ -1,26 +1,9 @@
 import json
 from dataclasses import dataclass
 
-EVENT_TYPES = ("build", "test", "deploy", "error")
-MAX_FIELD_BYTES = 200
-MAX_URL_BYTES = 2000
-MAX_MESSAGE_BYTES = 3000
-SHORT_COMMIT_LENGTH = 7
+from System.KDefine import CI_MAX_FIELD_BYTES, CI_MAX_MESSAGE_BYTES, CI_MAX_URL_BYTES
 
-ERROR_EMOJI = ":rotating_light:"
-DEFAULT_EMOJI = ":information_source:"
-STATUS_EMOJIS = {
-    "success": ":white_check_mark:",
-    "passed": ":white_check_mark:",
-    "failure": ":x:",
-    "failed": ":x:",
-    "started": ":hourglass_flowing_sand:",
-    "running": ":hourglass_flowing_sand:",
-    "cancelled": ":no_entry_sign:",
-    "canceled": ":no_entry_sign:",
-    "aborted": ":no_entry_sign:",  # Jenkins ABORTED
-    "unstable": ":warning:",  # Jenkins UNSTABLE (테스트 일부 실패 등)
-}
+EVENT_TYPES = ("build", "test", "deploy", "error")
 
 
 class KCiEventError(ValueError):
@@ -68,14 +51,14 @@ def parse_ci_event(body: bytes) -> KCiEvent:
         raise KCiEventError("body must be a JSON object")
 
     event = KCiEvent(
-        event_type=_read_string(data, "type", MAX_FIELD_BYTES),
-        project=_read_string(data, "project", MAX_FIELD_BYTES),
-        status=_read_string(data, "status", MAX_FIELD_BYTES),
-        branch=_read_string(data, "branch", MAX_FIELD_BYTES),
-        commit=_read_string(data, "commit", MAX_FIELD_BYTES),
-        url=_read_string(data, "url", MAX_URL_BYTES),
-        message=_read_string(data, "message", MAX_MESSAGE_BYTES),
-        channel=_read_string(data, "channel", MAX_FIELD_BYTES),
+        event_type=_read_string(data, "type", CI_MAX_FIELD_BYTES),
+        project=_read_string(data, "project", CI_MAX_FIELD_BYTES),
+        status=_read_string(data, "status", CI_MAX_FIELD_BYTES),
+        branch=_read_string(data, "branch", CI_MAX_FIELD_BYTES),
+        commit=_read_string(data, "commit", CI_MAX_FIELD_BYTES),
+        url=_read_string(data, "url", CI_MAX_URL_BYTES),
+        message=_read_string(data, "message", CI_MAX_MESSAGE_BYTES),
+        channel=_read_string(data, "channel", CI_MAX_FIELD_BYTES),
     )
 
     if event.event_type not in EVENT_TYPES:
@@ -92,41 +75,3 @@ def parse_ci_event(body: bytes) -> KCiEvent:
             raise KCiEventError("'url' must be an http(s) URL without <, >, | or spaces")
 
     return event
-
-
-def _escape_mrkdwn(text: str) -> str:
-    """Slack mrkdwn 제어 문자(&, <, >)를 이스케이프한다. 입력이 @channel 멘션이나 링크로 해석되지 않게 한다."""
-    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-
-
-def format_slack_text(event: KCiEvent) -> str:
-    """Slack mrkdwn 형식의 메시지 본문을 만든다. 사용자 입력은 이스케이프된다."""
-
-    if event.event_type == "error":
-        emoji = ERROR_EMOJI
-    else:
-        emoji = STATUS_EMOJIS.get(event.status, DEFAULT_EMOJI)
-
-    lines = [f"{emoji} *[{event.event_type}] {_escape_mrkdwn(event.project)}*"]
-
-    if event.status:
-        lines[0] += f" — {_escape_mrkdwn(event.status)}"
-
-    details = []
-
-    if event.branch:
-        details.append(f"브랜치 `{_escape_mrkdwn(event.branch)}`")
-
-    if event.commit:
-        details.append(f"커밋 `{_escape_mrkdwn(event.commit[:SHORT_COMMIT_LENGTH])}`")
-
-    if details:
-        lines.append(" · ".join(details))
-
-    if event.message:
-        lines.append(_escape_mrkdwn(event.message))
-
-    if event.url:
-        lines.append(f"<{_escape_mrkdwn(event.url)}|자세히 보기>")
-
-    return "\n".join(lines)

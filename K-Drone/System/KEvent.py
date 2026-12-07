@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
@@ -30,3 +30,12 @@ class KMemberJoinedEvent(KEvent):
 class KMemberLeftEvent(KEvent):
     channel_id: str
     user_id: str
+
+
+# 사용자가 Slack에서 커맨드를 입력함
+@dataclass(frozen=True)
+class KCommandEvent(KEvent):
+    channel_id: str
+    user_id: str
+    text: str  # "/gem" 뒤에 쓴 글자
+    response_url: str = field(repr=False)  # 이 주소만 알면 답장을 보낼 수 있으므로 로그에 남기지 않는다.

@@ -15,7 +15,7 @@ Jenkins (빌드 후) ──POST /notify──▶ Pi5-SlackBotServer ──chat.p
    - 봇을 초대하지 않은 공개 채널에도 보내려면 `scopes.bot`에 `chat:write.public`도 추가한다.
 3. 왼쪽 **OAuth & Permissions → Install to Workspace**를 누르고 승인한다.
 4. 발급된 **Bot User OAuth Token** (`xoxb-...`)을 복사한다. → `slack_bot_token`
-5. **Basic Information → App-Level Tokens**에서 `connections:write` 권한으로 토큰(`xapp-...`)을 발급한다. → `slack_app_token` (채널 입장·퇴장 이벤트를 받을 때만 필요)
+5. **Basic Information → App-Level Tokens**에서 `connections:write` 권한으로 토큰(`xapp-...`)을 발급한다. → `slack_app_token` (커맨드와 채널 입장·퇴장 이벤트를 받을 때만 필요)
 6. 알림 받을 채널마다 `/invite @앱이름`으로 봇을 초대한다.
 
 ### 어느 채널로 보내나
@@ -24,7 +24,25 @@ Jenkins (빌드 후) ──POST /notify──▶ Pi5-SlackBotServer ──chat.p
 - 요청 본문에 `channel`을 넣으면 그 채널로만 보낸다.
 - 앱 권한(scope)을 바꾼 뒤에는 **Reinstall to Workspace**를 눌러야 반영된다. 초대된 채널 목록 조회에 `channels:read`, `groups:read`가 필요하다.
 
-이벤트는 Socket Mode로 받으므로 공개 URL이나 포트 개방이 필요 없다. 이벤트 구독 목록은 매니페스트에 들어 있다.
+### 커맨드
+채널마다 받을 프로젝트를 정한다. 추가한 프로젝트가 없는 채널은 모든 알림을 받는다. 프로젝트 이름은 `/notify`의 `project`와 같아야 하고 대소문자는 구분하지 않는다.
+
+| 커맨드 | 설명 |
+| --- | --- |
+| `/gem add <프로젝트>` | 이 채널에서 받을 프로젝트 추가 |
+| `/gem remove <프로젝트>` | 추가한 프로젝트 삭제 |
+| `/gem list` | 이 채널에서 받는 프로젝트 보기 |
+| `/gem help` | 커맨드 목록 |
+
+`slack_default_channel`이나 요청의 `channel`로 채널을 지정하면 이 설정은 적용되지 않는다.
+
+### 말투 바꾸기
+봇이 하는 말은 [Res/Text/text.csv](Res/Text/text.csv)에 있다. 고친 뒤 서버를 다시 시작한다. (Docker는 다시 빌드)
+- 같은 `key`를 여러 줄 쓰면 그중 하나를 무작위로 보낸다.
+- `{project}`처럼 중괄호로 된 부분은 실제 값으로 바뀌므로 이름을 고치지 않는다. 줄바꿈은 `\n`으로 쓴다.
+- `*굵게*` 바로 뒤에 한글을 붙이면 서식이 적용되지 않을 수 있으니 띄어 쓴다.
+
+이벤트는 Socket Mode로 받으므로 공개 URL이나 포트 개방이 필요 없다. 이벤트 구독 목록과 커맨드는 매니페스트에 들어 있다.
 
 ## 2. 설치 (로컬 실행·개발용)
 
@@ -72,7 +90,7 @@ docker compose ps                         # 상태 (healthy 확인)
 ```bash
 # 서비스는 /opt/pi5-slackbot 에서 실행한다. (ProtectHome 때문에 홈 디렉터리는 읽지 못함)
 sudo mkdir -p /opt/pi5-slackbot
-sudo cp -r K-Drone requirements.txt /opt/pi5-slackbot/
+sudo cp -r K-Drone Res requirements.txt /opt/pi5-slackbot/
 sudo python3 -m venv /opt/pi5-slackbot/.venv
 sudo /opt/pi5-slackbot/.venv/bin/pip install -r /opt/pi5-slackbot/requirements.txt
 

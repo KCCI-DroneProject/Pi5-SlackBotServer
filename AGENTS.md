@@ -10,19 +10,23 @@
 | 경로 | 내용 | 수정 |
 | --- | --- | --- |
 | `K-Drone/KMain.py` | 진입점 | 자유 |
-| `K-Drone/App/` | 앱 시작·실행·종료(`KApp`), CI 이벤트 검증, 메시지 포맷 | 자유 |
+| `K-Drone/App/` | 앱 시작·실행·종료(`KApp`), CI 이벤트 검증(`KCiEvent`), 메시지 만들기(`KCiFormatter`) | 자유 |
+| `K-Drone/Command/` | Slack 커맨드: `KICommand`(인터페이스), 커맨드마다 파일 하나 | 자유 |
 | `K-Drone/Net/` | HTTP 수신 서버(`KHttpServer`), Slack 전송(`KSlackClient`), Slack 이벤트 수신(`KSlackReceiver`) | 자유 |
-| `K-Drone/Manager/` | 싱글턴 매니저: `KSingleton`(베이스), `KDataManager`(설정), `KEventManager`(이벤트 구독·발행), `KNetworkManager`(수신 서버), `KSlackManager`(Slack 채널·메시지 전송·이벤트 처리) | 자유 |
+| `K-Drone/Manager/` | 싱글턴 매니저: `KSingleton`(베이스), `KDataManager`(설정·채널별 프로젝트), `KCommandManager`(커맨드 등록·실행), `KEventManager`(이벤트 구독·발행), `KNetworkManager`(수신 서버), `KSlackManager`(Slack 채널·메시지 전송·이벤트 처리) | 자유 |
 | `K-Drone/System/` | `KDefine.py`(프로그램 이름·버전, 공용 상수), `KEvent.py`(이벤트 클래스) | 자유 |
-| `K-Drone/Utils/` | 공용 유틸: `KLogger.py`(KLOG_* 로그 함수), `KPath.py`(프로젝트 경로) | 자유 |
+| `K-Drone/Utils/` | 공용 유틸: `KLogger.py`(KLOG_* 로그 함수), `KPath.py`(프로젝트 경로), `KText.py`(봇 문구) | 자유 |
 | `Dockerfile`, `docker-compose.yml` | Docker 실행 (`Config/`는 이미지에 넣지 않는다) | 자유 |
-| `Config/` | `config.json` (없으면 실행 시 자동 생성) | 커밋하지 않는다 |
+| `Config/` | `config.json` (없으면 실행 시 자동 생성), `channels.json` (커맨드로 저장) | 커밋하지 않는다 |
+| `Res/Text/text.csv` | 봇이 Slack에 보내는 문구 | 자유 |
 | `deploy/` | Slack 앱 매니페스트, systemd 유닛 | 실제 토큰을 넣지 않는다 |
 
 - 모듈은 패키지 디렉터리(`__init__.py` 포함) 안에 둔다. 새 기능 묶음이 생기면 `K-Drone/` 아래에 패키지를 추가한다.
 - `slack`은 `slack_sdk`가 설치하는 패키지 이름과 겹치므로 패키지 이름으로 쓰지 않는다.
 - 전역으로 하나만 있어야 하는 관리 객체는 `Manager/`에 두고 `KSingleton`을 상속한다. 인스턴스는 생성자 대신 `get_instance()`로 얻는다. `init()`과 `deinit()`은 반드시 구현한다.
 - 이벤트는 `System/KEvent.py`에 `KEvent`를 상속한 클래스로 만들고, `KEventManager`의 `subscribe()`와 `emit()`으로 주고받는다. 구독은 매니저의 `init()`에서 한다.
+- Slack 커맨드는 `Command/`에 `KICommand`를 상속한 클래스로 만들고 `KCommandManager.init()`에서 등록한다.
+- Slack에 보내는 문구는 코드에 직접 쓰지 않고 `Res/Text/text.csv`에 추가한 뒤 `KText.get("key", 이름=값)`으로 가져온다. 값은 `KText`가 mrkdwn 이스케이프한다. 로그와 HTTP 응답은 제외한다.
 - 설정은 `KDataManager.get_instance().config`로 받는다. 설정 파일을 직접 읽지 않는다.
 - import는 `from <패키지>.<모듈> import ...` 형태로 쓴다. (`KMain.py`를 실행하면 `K-Drone/`이 import 경로가 된다)
 
@@ -113,7 +117,7 @@ class KDrone:
 - 토큰(`slack_bot_token`, `slack_app_token`, `notify_token`)은 로그·응답·커밋에 남기지 않는다. 설정은 `Config/config.json`으로만 받는다.
 
 ## 검증 및 보고
-- 코드 변경 후 `cd K-Drone && mypy --strict KMain.py App Net Manager System Utils`로 타입을 확인한다. (문서만 바꾼 경우 생략)
+- 코드 변경 후 `cd K-Drone && mypy --strict KMain.py App Command Net Manager System Utils`로 타입을 확인한다. (문서만 바꾼 경우 생략)
 - HTTP 동작은 서버를 띄우고 `curl`로 `/health`, `/notify`(정상·인증 실패·잘못된 본문)를 확인한다.
 - 실제 Slack 워크스페이스 전송은 토큰 없이 확인할 수 없으므로, 실제 환경에서 확인해야 할 항목을 보고에 명시한다.
 - 사용자 변경을 보존하고, 완료 전에 diff를 확인해 작업 범위 밖 변경이 없는지 살핀다.

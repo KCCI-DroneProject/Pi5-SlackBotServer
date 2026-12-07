@@ -44,7 +44,8 @@ class KSlackManager(KSingleton):
             self.slack_client = None
 
     # 큐에 넣고 바로 반환한다. channel을 비우면 기본 채널, 기본 채널도 없으면 봇이 초대된 모든 채널로 보낸다.
-    def send_message(self, text: str, channel: str = "") -> bool:
+    # project를 넣으면 다른 프로젝트만 받기로 한 채널은 뺀다.
+    def send_message(self, text: str, channel: str = "", project: str = "") -> bool:
         # 종료 중에 다른 스레드가 deinit()을 불러도 안전하게 한 번만 읽는다.
         slack_client = self.slack_client
 
@@ -52,8 +53,22 @@ class KSlackManager(KSingleton):
             KLOG_WARN("Slack 전송이 준비되지 않아 메시지를 버렸습니다.")
             return False
 
-        slack_client.enqueue(KSlackMessage(text, channel))
+        excluded_channels: frozenset[str] = frozenset()
+
+        if project:
+            excluded_channels = KDataManager.get_instance().get_excluded_channels(project)
+
+        slack_client.enqueue(KSlackMessage(text, channel, excluded_channels))
         return True
+
+    def send_reply(self, response_url: str, text: str) -> None:
+        slack_client = self.slack_client
+
+        if slack_client is None:
+            KLOG_WARN("Slack 전송이 준비되지 않아 답장을 버렸습니다.")
+            return
+
+        slack_client.post_reply(response_url, text)
 
     # Slack API를 호출하므로 응답이 올 때까지 기다린다. 실패하면 SlackApiError가 난다.
     def get_channels(self) -> list[KSlackChannel]:

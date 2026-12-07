@@ -10,6 +10,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY K-Drone/ K-Drone/
+COPY Res/Text/ Res/Text/
 
 # root가 아닌 사용자로 실행한다. (compose에서는 Config/ 소유자로 바꾼다)
 USER nobody

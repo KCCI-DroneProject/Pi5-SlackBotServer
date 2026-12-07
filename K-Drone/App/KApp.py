@@ -1,6 +1,7 @@
 import signal
 from types import FrameType
 
+from Manager.KCommandManager import KCommandManager
 from Manager.KDataManager import KDataManager
 from Manager.KEventManager import KEventManager
 from Manager.KNetworkManager import KNetworkManager
@@ -28,6 +29,10 @@ class KApp:
         if not KEventManager.get_instance().init():
             return False
 
+        # Slack에 연결되자마자 온 커맨드를 놓치지 않게 KSlackManager보다 먼저 구독한다.
+        if not KCommandManager.get_instance().init():
+            return False
+
         if not KSlackManager.get_instance().init():
             return False
 
@@ -49,5 +54,6 @@ class KApp:
     def deinit(self) -> None:
         KNetworkManager.get_instance().deinit()
         KSlackManager.get_instance().deinit()
+        KCommandManager.get_instance().deinit()
         KEventManager.get_instance().deinit()
         KDataManager.get_instance().deinit()

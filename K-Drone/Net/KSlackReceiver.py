@@ -9,7 +9,7 @@ from slack_sdk.socket_mode.response import SocketModeResponse
 
 from Manager.KEventManager import KEventManager
 from System.KDefine import SLACK_RECONNECT_INTERVAL_SECONDS, SLACK_REQUEST_TIMEOUT_SECONDS
-from System.KEvent import KBotJoinedEvent, KBotLeftEvent, KMemberJoinedEvent, KMemberLeftEvent
+from System.KEvent import KBotJoinedEvent, KBotLeftEvent, KCommandEvent, KMemberJoinedEvent, KMemberLeftEvent
 from Utils.KLogger import KLOG_INFO, KLOG_ERROR
 
 
@@ -61,12 +61,19 @@ class KSlackReceiver:
         # 응답하지 않으면 Slack이 같은 이벤트를 다시 보내므로 처리하기 전에 먼저 응답한다.
         client.send_socket_mode_response(SocketModeResponse(envelope_id=request.envelope_id))
 
-        if request.type != "events_api":
-            return
+        match request.type:
+            case "events_api":
+                event = request.payload.get("event", {})
+                authorizations = request.payload.get("authorizations") or [{}]
+                self._dispatch_event(event, authorizations[0].get("user_id", ""))
 
-        event = request.payload.get("event", {})
-        authorizations = request.payload.get("authorizations") or [{}]
-        self._dispatch_event(event, authorizations[0].get("user_id", ""))
+            case "slash_commands":
+                KEventManager.get_instance().emit(KCommandEvent(
+                    channel_id=request.payload.get("channel_id", ""),
+                    user_id=request.payload.get("user_id", ""),
+                    text=request.payload.get("text", ""),
+                    response_url=request.payload.get("response_url", ""),
+                ))
 
     def _dispatch_event(self, event: dict[str, Any], bot_user_id: str) -> None:
         event_type = event.get("type", "")

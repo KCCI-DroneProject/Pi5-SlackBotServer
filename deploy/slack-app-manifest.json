@@ -9,7 +9,15 @@
         "bot_user": {
             "display_name": "Gem-Chang",
             "always_online": true
-        }
+        },
+        "slash_commands": [
+            {
+                "command": "/gem",
+                "description": "채널별 알림 설정",
+                "usage_hint": "add | remove | list | help",
+                "should_escape": false
+            }
+        ]
     },
     "oauth_config": {
         "scopes": {

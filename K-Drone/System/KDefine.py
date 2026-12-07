@@ -7,12 +7,23 @@ MAX_PORT = 65535
 # 추측 가능한 짧은 토큰을 막기 위한 최소 길이. (openssl rand -hex 32 권장)
 MIN_NOTIFY_TOKEN_LENGTH = 16
 
+# CI 알림 항목별 최대 길이
+CI_MAX_FIELD_BYTES = 200
+CI_MAX_URL_BYTES = 2000
+CI_MAX_MESSAGE_BYTES = 3000
+
+# 채널별 프로젝트
+MAX_CHANNEL_PROJECTS = 50
+
 # HTTP 수신
 # 모든 네트워크에서 받는다. 127.0.0.1로 열면 다른 기기·Docker 포트 연결로 접속할 수 없다.
 HTTP_LISTEN_HOST = "0.0.0.0"
 HTTP_MAX_BODY_BYTES = 64 * 1024
 # 느린(또는 악의적인) 클라이언트가 연결을 붙잡지 못하게 하는 소켓 타임아웃.
 HTTP_CLIENT_TIMEOUT_SECONDS = 5
+
+# Slack 커맨드. 바꾸면 Slack 앱 설정(Slash Commands)에도 같은 이름으로 등록해야 한다.
+SLACK_COMMAND = "/gem"
 
 # Slack 전송
 # Slack 장애가 길어져도 메모리가 계속 늘지 않게 하는 상한. 넘치면 가장 오래된 메시지를 버린다.

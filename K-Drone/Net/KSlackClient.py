@@ -1,6 +1,7 @@
 import threading
 from collections import deque
 from dataclasses import dataclass
+from http import HTTPStatus
 
 from slack_sdk import WebClient
 from slack_sdk.errors import SlackApiError
@@ -9,6 +10,7 @@ from slack_sdk.http_retry.builtin_handlers import (
     RateLimitErrorRetryHandler,
     ServerErrorRetryHandler,
 )
+from slack_sdk.webhook import WebhookClient
 
 from System.KDefine import (
     SLACK_CONVERSATION_PAGE_SIZE,
@@ -24,6 +26,7 @@ from Utils.KLogger import KLOG_WARN, KLOG_ERROR
 class KSlackMessage:
     text: str  # Slack mrkdwn
     channel: str = ""  # 비우면 기본 채널, 기본 채널도 없으면 봇이 초대된 모든 채널
+    excluded_channels: frozenset[str] = frozenset()  # 초대된 모든 채널로 보낼 때 뺄 채널
 
 
 @dataclass(frozen=True)
@@ -98,7 +101,7 @@ class KSlackClient:
             return
 
         if not channel_ids:
-            KLOG_WARN("보낼 채널이 없습니다. 채널에서 /invite 로 봇을 초대하세요.")
+            KLOG_WARN("보낼 채널이 없습니다. 봇이 초대된 채널과 채널별 프로젝트를 확인하세요.")
             return
 
         # 한 채널이 실패해도 나머지 채널에는 보낸다.
@@ -116,7 +119,20 @@ class KSlackClient:
         if self.default_channel:
             return [self.default_channel]
 
-        return [channel.channel_id for channel in self.fetch_channels()]
+        return [
+            channel.channel_id
+            for channel in self.fetch_channels()
+            if channel.channel_id not in message.excluded_channels
+        ]
+
+    # 커맨드를 쓴 사람에게만 보이는 답장. 봇이 초대되지 않은 채널에서도 된다.
+    def post_reply(self, response_url: str, text: str) -> None:
+        response = WebhookClient(response_url, timeout=SLACK_REQUEST_TIMEOUT_SECONDS).send(
+            text=text, response_type="ephemeral"
+        )
+
+        if response.status_code != HTTPStatus.OK:
+            KLOG_ERROR("커맨드 답장 실패: HTTP %d", response.status_code)
 
     # 봇이 초대된 공개·비공개 채널 목록
     def fetch_channels(self) -> list[KSlackChannel]:

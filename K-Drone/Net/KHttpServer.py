@@ -3,7 +3,8 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
-from App.KCiEvent import KCiEventError, format_slack_text, parse_ci_event
+from App.KCiEvent import KCiEventError, parse_ci_event
+from App.KCiFormatter import format_ci_event
 from Manager.KSlackManager import KSlackManager
 from System.KDefine import APP_NAME, HTTP_CLIENT_TIMEOUT_SECONDS, HTTP_MAX_BODY_BYTES
 from Utils.KLogger import KLOG_DEBUG, KLOG_INFO, KLOG_WARN
@@ -81,7 +82,7 @@ class KHttpRequestHandler(BaseHTTPRequestHandler):
             self._respond(HTTPStatus.BAD_REQUEST, str(error))
             return
 
-        if not KSlackManager.get_instance().send_message(format_slack_text(event), event.channel):
+        if not KSlackManager.get_instance().send_message(format_ci_event(event), event.channel, event.project):
             self._respond(HTTPStatus.SERVICE_UNAVAILABLE, "shutting down")
             return
 
