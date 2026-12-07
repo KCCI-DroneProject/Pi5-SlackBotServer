@@ -1,7 +1,9 @@
 from Manager.KDataManager import KDataManager
+from Manager.KEventManager import KEventManager
 from Manager.KSingleton import KSingleton
 from Net.KSlackClient import KSlackChannel, KSlackClient, KSlackMessage
 from Net.KSlackReceiver import KSlackReceiver
+from System.KEvent import KBotJoinedEvent, KBotLeftEvent, KMemberJoinedEvent, KMemberLeftEvent
 from Utils.KLogger import KLOG_INFO, KLOG_WARN
 
 
@@ -10,19 +12,23 @@ class KSlackManager(KSingleton):
     def __init__(self) -> None:
         self.slack_client: KSlackClient | None = None
         self.slack_receiver: KSlackReceiver | None = None
-        self.default_channel = ""
 
     def init(self) -> bool:
         config = KDataManager.get_instance().config
-        self.default_channel = config.slack_default_channel
 
-        if not self.default_channel:
+        if not config.slack_default_channel:
             KLOG_INFO("기본 채널이 없어 봇이 초대된 모든 채널로 보냅니다.")
 
-        self.slack_client = KSlackClient(config.slack_bot_token, self._resolve_channels)
+        self.slack_client = KSlackClient(config.slack_bot_token, config.slack_default_channel)
+
+        event_manager = KEventManager.get_instance()
+        event_manager.subscribe(KBotJoinedEvent, self.on_bot_joined)
+        event_manager.subscribe(KBotLeftEvent, self.on_bot_left)
+        event_manager.subscribe(KMemberJoinedEvent, self.on_member_joined)
+        event_manager.subscribe(KMemberLeftEvent, self.on_member_left)
 
         if config.slack_app_token:
-            self.slack_receiver = KSlackReceiver(config.slack_app_token, self)
+            self.slack_receiver = KSlackReceiver(config.slack_app_token)
         else:
             KLOG_INFO("slack_app_token이 없어 Slack 이벤트를 받지 않습니다.")
 
@@ -59,27 +65,17 @@ class KSlackManager(KSingleton):
         return slack_client.fetch_channels()
 
     # 봇이 채널에 초대됨
-    def on_bot_joined(self, channel_id: str) -> None:
-        KLOG_INFO("봇이 채널에 초대됨: %s", channel_id)
+    def on_bot_joined(self, event: KBotJoinedEvent) -> None:
+        KLOG_INFO("봇이 채널에 초대됨: %s", event.channel_id)
 
     # 봇이 채널에서 빠짐
-    def on_bot_left(self, channel_id: str) -> None:
-        KLOG_INFO("봇이 채널에서 빠짐: %s", channel_id)
+    def on_bot_left(self, event: KBotLeftEvent) -> None:
+        KLOG_INFO("봇이 채널에서 빠짐: %s", event.channel_id)
 
     # 봇이 있는 채널에 멤버가 들어옴
-    def on_member_joined(self, channel_id: str, user_id: str) -> None:
-        KLOG_INFO("채널 입장: %s (%s)", user_id, channel_id)
+    def on_member_joined(self, event: KMemberJoinedEvent) -> None:
+        KLOG_INFO("채널 입장: %s (%s)", event.user_id, event.channel_id)
 
     # 봇이 있는 채널에서 멤버가 나감
-    def on_member_left(self, channel_id: str, user_id: str) -> None:
-        KLOG_INFO("채널 퇴장: %s (%s)", user_id, channel_id)
-
-    # 채널 조회가 HTTP 수신을 막지 않도록 KSlackClient의 전송 스레드에서 불린다.
-    def _resolve_channels(self, message: KSlackMessage) -> list[str]:
-        if message.channel:
-            return [message.channel]
-
-        if self.default_channel:
-            return [self.default_channel]
-
-        return [channel.channel_id for channel in self.get_channels()]
+    def on_member_left(self, event: KMemberLeftEvent) -> None:
+        KLOG_INFO("채널 퇴장: %s (%s)", event.user_id, event.channel_id)

@@ -1,5 +1,5 @@
 import threading
-from typing import Any, Protocol
+from typing import Any
 
 from slack_sdk import WebClient
 from slack_sdk.socket_mode import SocketModeClient
@@ -7,25 +7,15 @@ from slack_sdk.socket_mode.client import BaseSocketModeClient
 from slack_sdk.socket_mode.request import SocketModeRequest
 from slack_sdk.socket_mode.response import SocketModeResponse
 
+from Manager.KEventManager import KEventManager
 from System.KDefine import SLACK_RECONNECT_INTERVAL_SECONDS, SLACK_REQUEST_TIMEOUT_SECONDS
+from System.KEvent import KBotJoinedEvent, KBotLeftEvent, KMemberJoinedEvent, KMemberLeftEvent
 from Utils.KLogger import KLOG_INFO, KLOG_ERROR
-
-
-# 이벤트를 받을 쪽(KSlackManager)이 구현해야 하는 함수들
-class KSlackEventHandler(Protocol):
-    def on_bot_joined(self, channel_id: str) -> None: ...
-
-    def on_bot_left(self, channel_id: str) -> None: ...
-
-    def on_member_joined(self, channel_id: str, user_id: str) -> None: ...
-
-    def on_member_left(self, channel_id: str, user_id: str) -> None: ...
 
 
 class KSlackReceiver:
 
-    def __init__(self, app_token: str, handler: KSlackEventHandler):
-        self.handler = handler
+    def __init__(self, app_token: str):
         self.stop_event = threading.Event()
         # concurrency=1: 입장·퇴장 이벤트를 받은 순서대로 처리한다.
         self.socket_client = SocketModeClient(
@@ -83,15 +73,18 @@ class KSlackReceiver:
         channel_id = event.get("channel", "")
         user_id = event.get("user", "")
         is_bot = user_id == bot_user_id
+        event_manager = KEventManager.get_instance()
 
-        if event_type == "member_joined_channel":
-            if is_bot:
-                self.handler.on_bot_joined(channel_id)
-            else:
-                self.handler.on_member_joined(channel_id, user_id)
-        elif event_type == "member_left_channel":
-            # 봇 자신이 빠진 것은 channel_left·group_left로 처리한다.
-            if not is_bot:
-                self.handler.on_member_left(channel_id, user_id)
-        elif event_type in ("channel_left", "group_left"):
-            self.handler.on_bot_left(channel_id)
+        match event_type:
+            case "member_joined_channel" if is_bot:
+                event_manager.emit(KBotJoinedEvent(channel_id))
+
+            case "member_joined_channel":
+                event_manager.emit(KMemberJoinedEvent(channel_id, user_id))
+
+            # 봇 자신이 빠진 것은 아래 channel_left·group_left로 처리한다.
+            case "member_left_channel" if not is_bot:
+                event_manager.emit(KMemberLeftEvent(channel_id, user_id))
+
+            case "channel_left" | "group_left":
+                event_manager.emit(KBotLeftEvent(channel_id))

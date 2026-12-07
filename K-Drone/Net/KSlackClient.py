@@ -1,6 +1,5 @@
 import threading
 from collections import deque
-from collections.abc import Callable
 from dataclasses import dataclass
 
 from slack_sdk import WebClient
@@ -24,7 +23,7 @@ from Utils.KLogger import KLOG_WARN, KLOG_ERROR
 @dataclass(frozen=True)
 class KSlackMessage:
     text: str  # Slack mrkdwn
-    channel: str = ""  # 비우면 resolve_channels가 정한다
+    channel: str = ""  # 비우면 기본 채널, 기본 채널도 없으면 봇이 초대된 모든 채널
 
 
 @dataclass(frozen=True)
@@ -35,10 +34,20 @@ class KSlackChannel:
 
 class KSlackClient:
 
-    def __init__(self, bot_token: str, resolve_channels: Callable[[KSlackMessage], list[str]]):
-        self.resolve_channels = resolve_channels
+    def __init__(self, bot_token: str, default_channel: str):
+        self.default_channel = default_channel
+        self.web_client = self._create_web_client(bot_token)
+        self.queue: deque[KSlackMessage] = deque()
+        self.condition = threading.Condition()
+        self.stopping = False
+
+        # daemon: 종료 대기 시간을 넘긴 전송이 프로세스 종료를 막지 않게 한다.
+        self.worker = threading.Thread(target=self._run, name="slack-sender", daemon=True)
+        self.worker.start()
+
+    def _create_web_client(self, bot_token: str) -> WebClient:
         # 연결 오류·5xx·429(Retry-After 준수) 재시도는 slack_sdk에 맡긴다.
-        self.web_client = WebClient(
+        return WebClient(
             token=bot_token,
             timeout=SLACK_REQUEST_TIMEOUT_SECONDS,
             retry_handlers=[
@@ -47,12 +56,6 @@ class KSlackClient:
                 RateLimitErrorRetryHandler(max_retry_count=SLACK_MAX_RETRY_COUNT),
             ],
         )
-        self.queue: deque[KSlackMessage] = deque()
-        self.condition = threading.Condition()
-        self.stopping = False
-        # daemon: 종료 대기 시간을 넘긴 전송이 프로세스 종료를 막지 않게 한다.
-        self.worker = threading.Thread(target=self._run, name="slack-sender", daemon=True)
-        self.worker.start()
 
     def enqueue(self, message: KSlackMessage) -> None:
         with self.condition:
@@ -88,7 +91,7 @@ class KSlackClient:
 
     def _post(self, message: KSlackMessage) -> None:
         try:
-            channel_ids = self.resolve_channels(message)
+            channel_ids = self._resolve_channels(message)
         except SlackApiError as error:
             # missing_scope: channels:read, groups:read 권한 추가 후 앱 재설치 필요
             KLOG_ERROR("Slack 채널 목록 조회 실패: %s", error.response.get("error"))
@@ -105,6 +108,15 @@ class KSlackClient:
             except SlackApiError as error:
                 # not_in_channel: 봇을 채널에 초대해야 함, invalid_auth: 토큰 확인, channel_not_found: 채널 ID 확인
                 KLOG_ERROR("Slack API 오류 (%s): %s", channel_id, error.response.get("error"))
+
+    def _resolve_channels(self, message: KSlackMessage) -> list[str]:
+        if message.channel:
+            return [message.channel]
+
+        if self.default_channel:
+            return [self.default_channel]
+
+        return [channel.channel_id for channel in self.fetch_channels()]
 
     # 봇이 초대된 공개·비공개 채널 목록
     def fetch_channels(self) -> list[KSlackChannel]:

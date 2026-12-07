@@ -2,6 +2,7 @@ import signal
 from types import FrameType
 
 from Manager.KDataManager import KDataManager
+from Manager.KEventManager import KEventManager
 from Manager.KNetworkManager import KNetworkManager
 from Manager.KSlackManager import KSlackManager
 from System.KDefine import APP_NAME, APP_VERSION
@@ -22,6 +23,9 @@ class KApp:
         KLOG_INFO("%s v%s 시작", APP_NAME, APP_VERSION)
 
         if not KDataManager.get_instance().init():
+            return False
+
+        if not KEventManager.get_instance().init():
             return False
 
         if not KSlackManager.get_instance().init():
@@ -45,4 +49,5 @@ class KApp:
     def deinit(self) -> None:
         KNetworkManager.get_instance().deinit()
         KSlackManager.get_instance().deinit()
+        KEventManager.get_instance().deinit()
         KDataManager.get_instance().deinit()

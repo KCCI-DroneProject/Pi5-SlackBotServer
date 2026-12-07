@@ -12,8 +12,8 @@
 | `K-Drone/KMain.py` | 진입점 | 자유 |
 | `K-Drone/App/` | 앱 시작·실행·종료(`KApp`), CI 이벤트 검증, 메시지 포맷 | 자유 |
 | `K-Drone/Net/` | HTTP 수신 서버(`KHttpServer`), Slack 전송(`KSlackClient`), Slack 이벤트 수신(`KSlackReceiver`) | 자유 |
-| `K-Drone/Manager/` | 싱글턴 매니저: `KSingleton`(베이스), `KDataManager`(설정), `KNetworkManager`(수신 서버), `KSlackManager`(Slack 채널·메시지 전송·이벤트 처리) | 자유 |
-| `K-Drone/System/` | `KDefine.py`: 프로그램 이름·버전, 공용 상수 | 자유 |
+| `K-Drone/Manager/` | 싱글턴 매니저: `KSingleton`(베이스), `KDataManager`(설정), `KEventManager`(이벤트 구독·발행), `KNetworkManager`(수신 서버), `KSlackManager`(Slack 채널·메시지 전송·이벤트 처리) | 자유 |
+| `K-Drone/System/` | `KDefine.py`(프로그램 이름·버전, 공용 상수), `KEvent.py`(이벤트 클래스) | 자유 |
 | `K-Drone/Utils/` | 공용 유틸: `KLogger.py`(KLOG_* 로그 함수), `KPath.py`(프로젝트 경로) | 자유 |
 | `Dockerfile`, `docker-compose.yml` | Docker 실행 (`Config/`는 이미지에 넣지 않는다) | 자유 |
 | `Config/` | `config.json` (없으면 실행 시 자동 생성) | 커밋하지 않는다 |
@@ -22,6 +22,7 @@
 - 모듈은 패키지 디렉터리(`__init__.py` 포함) 안에 둔다. 새 기능 묶음이 생기면 `K-Drone/` 아래에 패키지를 추가한다.
 - `slack`은 `slack_sdk`가 설치하는 패키지 이름과 겹치므로 패키지 이름으로 쓰지 않는다.
 - 전역으로 하나만 있어야 하는 관리 객체는 `Manager/`에 두고 `KSingleton`을 상속한다. 인스턴스는 생성자 대신 `get_instance()`로 얻는다. `init()`과 `deinit()`은 반드시 구현한다.
+- 이벤트는 `System/KEvent.py`에 `KEvent`를 상속한 클래스로 만들고, `KEventManager`의 `subscribe()`와 `emit()`으로 주고받는다. 구독은 매니저의 `init()`에서 한다.
 - 설정은 `KDataManager.get_instance().config`로 받는다. 설정 파일을 직접 읽지 않는다.
 - import는 `from <패키지>.<모듈> import ...` 형태로 쓴다. (`KMain.py`를 실행하면 `K-Drone/`이 import 경로가 된다)
 
