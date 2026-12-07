@@ -10,7 +10,7 @@
 | 경로 | 내용 | 수정 |
 | --- | --- | --- |
 | `K-Drone/KMain.py` | 진입점 | 자유 |
-| `K-Drone/App/` | CI 이벤트 검증, 메시지 포맷 | 자유 |
+| `K-Drone/App/` | 앱 시작·실행·종료(`KApp`), CI 이벤트 검증, 메시지 포맷 | 자유 |
 | `K-Drone/Net/` | HTTP 수신 서버 | 자유 |
 | `K-Drone/Messenger/` | Slack 전송 | 자유 |
 | `K-Drone/Manager/` | 싱글턴 매니저: `KSingleton`(베이스), `KDataManager`(설정), `KNetworkManager`(수신 서버·Slack 전송) | 자유 |
