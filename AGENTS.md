@@ -14,7 +14,7 @@
 | `K-Drone/Net/` | HTTP 수신 서버 | 자유 |
 | `K-Drone/Messenger/` | Slack 전송 | 자유 |
 | `K-Drone/Manager/` | 싱글턴 매니저: `KSingleton`(베이스), `KDataManager`(설정), `KNetworkManager`(수신 서버·Slack 전송) | 자유 |
-| `K-Drone/Utils/` | 공용 유틸: `KLogger.py`(KLOG_* 로그 함수) | 자유 |
+| `K-Drone/Utils/` | 공용 유틸: `KLogger.py`(KLOG_* 로그 함수), `KPath.py`(프로젝트 경로) | 자유 |
 | `Dockerfile`, `docker-compose.yml` | Docker 실행 (`Config/`는 이미지에 넣지 않는다) | 자유 |
 | `Config/` | `config.json` (없으면 실행 시 자동 생성) | 커밋하지 않는다 |
 | `deploy/` | Slack 앱 매니페스트, systemd 유닛 | 실제 토큰을 넣지 않는다 |

@@ -1,22 +1,11 @@
 import json
 import os
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Any
+from dataclasses import asdict, dataclass
 
 from Manager.KSingleton import KSingleton
 from Utils.KLogger import KLOG_ERROR
+from Utils.KPath import get_config_path
 
-# 실행 위치와 상관없이 프로젝트 루트의 Config/config.json을 쓴다.
-CONFIG_PATH = Path(__file__).resolve().parents[2] / "Config" / "config.json"
-CONFIG_FILE_MODE = 0o600
-# 설정 파일이 없을 때 만드는 내용이자, 빠진 항목의 기본값.
-DEFAULT_CONFIG: dict[str, Any] = {
-    "slack_bot_token": "",
-    "slack_default_channel": "",
-    "notify_token": "",
-    "notify_port": 8080,
-}
 MAX_PORT = 65535
 # 추측 가능한 짧은 토큰을 막기 위한 최소 길이. (openssl rand -hex 32 권장)
 MIN_NOTIFY_TOKEN_LENGTH = 16
@@ -24,14 +13,13 @@ MIN_NOTIFY_TOKEN_LENGTH = 16
 
 @dataclass(frozen=True)
 class KConfig:
-    slack_bot_token: str  # xoxb-...
-    slack_default_channel: str  # 채널 ID. 비우면 봇이 초대된 모든 채널로 보낸다.
-    notify_token: str  # CI가 Authorization: Bearer 로 보내는 공유 비밀
-    notify_port: int
+    slack_bot_token: str = ""  # xoxb-...
+    slack_default_channel: str = ""  # 채널 ID. 비우면 봇이 초대된 모든 채널로 보낸다.
+    notify_token: str = ""  # CI가 Authorization: Bearer 로 보내는 공유 비밀
+    notify_port: int = 8080
 
 
 class KDataManager(KSingleton):
-    """설정 등 데이터를 관리한다. 시작할 때 init()을 한 번 부른 뒤 config로 꺼내 쓴다."""
 
     def __init__(self) -> None:
         self._config: KConfig | None = None
@@ -43,9 +31,8 @@ class KDataManager(KSingleton):
         return self._config
 
     def init(self) -> bool:
-        """config.json을 읽는다. 파일이 없으면 만들고, 값이 틀리면 이유를 로그로 남긴다. 두 경우 모두 False."""
         try:
-            text = CONFIG_PATH.read_text(encoding="utf-8")
+            text = get_config_path().read_text(encoding="utf-8")
         except FileNotFoundError:
             self._create_config_file()
             return False
@@ -61,17 +48,18 @@ class KDataManager(KSingleton):
 
     @staticmethod
     def _create_config_file() -> None:
+        config_path = get_config_path()
         try:
-            CONFIG_PATH.parent.mkdir(exist_ok=True)
+            config_path.parent.mkdir(exist_ok=True)
             # 토큰이 들어갈 파일이므로 처음부터 소유자만 읽고 쓸 수 있게 만든다.
-            descriptor = os.open(CONFIG_PATH, os.O_WRONLY | os.O_CREAT | os.O_EXCL, CONFIG_FILE_MODE)
+            descriptor = os.open(config_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             with open(descriptor, "w", encoding="utf-8") as file:
-                json.dump(DEFAULT_CONFIG, file, indent=4)
+                json.dump(asdict(KConfig()), file, indent=4)
                 file.write("\n")
         except OSError as error:
             KLOG_ERROR("설정 파일 생성 실패: %s", error)
             return
-        KLOG_ERROR("설정 파일을 만들었습니다. 값을 채운 뒤 다시 실행하세요: %s", CONFIG_PATH)
+        KLOG_ERROR("설정 파일을 만들었습니다. 값을 채운 뒤 다시 실행하세요: %s", config_path)
 
     @staticmethod
     def _parse_config(text: str) -> KConfig | None:
@@ -84,7 +72,8 @@ class KDataManager(KSingleton):
             KLOG_ERROR("설정 파일은 JSON 객체여야 합니다.")
             return None
 
-        values = DEFAULT_CONFIG | data
+        # 파일에 빠진 항목은 KConfig의 기본값을 쓴다.
+        values = asdict(KConfig()) | data
         slack_bot_token = values["slack_bot_token"]
         slack_default_channel = values["slack_default_channel"]
         notify_token = values["notify_token"]
