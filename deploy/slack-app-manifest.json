@@ -15,6 +15,7 @@
         "scopes": {
             "bot": [
                 "channels:read",
+                "groups:read",
                 "chat:write",
                 "channels:history",
                 "commands",

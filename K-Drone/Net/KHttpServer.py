@@ -12,23 +12,22 @@ MAX_BODY_BYTES = 64 * 1024
 CLIENT_TIMEOUT_SECONDS = 5
 
 
-class KNotifyServer(ThreadingHTTPServer):
-    """CI 파이프라인이 보내는 HTTP 요청을 받는다.
+"""
+POST /notify  (Authorization: Bearer <notify_token>, JSON 본문) → Slack 전송 큐에 넣고 202
+GET  /health  → 200
+"""
 
-    POST /notify  (Authorization: Bearer <NOTIFY_TOKEN>, JSON 본문) → Slack 전송 큐에 넣고 202
-    GET  /health  → 200
-    """
-
+class KHttpServer(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, port: int, notify_token: str, slack_client: KSlackClient):
+    def __init__(self, host: str, port: int, notify_token: str, slack_client: KSlackClient):
         self.expected_authorization = f"Bearer {notify_token}".encode()
         self.slack_client = slack_client
-        super().__init__(("0.0.0.0", port), KNotifyRequestHandler)
+        super().__init__((host, port), KHttpRequestHandler)
 
 
-class KNotifyRequestHandler(BaseHTTPRequestHandler):
-    server: KNotifyServer
+class KHttpRequestHandler(BaseHTTPRequestHandler):
+    server: KHttpServer
     timeout = CLIENT_TIMEOUT_SECONDS
     # 응답 헤더에 파이썬 버전을 노출하지 않는다.
     server_version = "Pi5-SlackBot"

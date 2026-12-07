@@ -15,13 +15,14 @@
 | `K-Drone/Messenger/` | Slack 전송 | 자유 |
 | `K-Drone/Manager/` | 싱글턴 매니저: `KSingleton`(베이스), `KDataManager`(설정), `KNetworkManager`(수신 서버·Slack 전송) | 자유 |
 | `K-Drone/Utils/` | 공용 유틸: `KLogger.py`(KLOG_* 로그 함수) | 자유 |
-| `Dockerfile`, `docker-compose.yml` | Docker 실행 (`.env`는 이미지에 넣지 않는다) | 자유 |
-| `deploy/` | Slack 앱 매니페스트, systemd 유닛, 환경 변수 예시 | 실제 토큰을 넣지 않는다 |
+| `Dockerfile`, `docker-compose.yml` | Docker 실행 (`Config/`는 이미지에 넣지 않는다) | 자유 |
+| `Config/` | `config.json` (없으면 실행 시 자동 생성) | 커밋하지 않는다 |
+| `deploy/` | Slack 앱 매니페스트, systemd 유닛 | 실제 토큰을 넣지 않는다 |
 
 - 모듈은 패키지 디렉터리(`__init__.py` 포함) 안에 둔다. 새 기능 묶음이 생기면 `K-Drone/` 아래에 패키지를 추가한다.
 - `slack`은 `slack_sdk`가 설치하는 패키지 이름과 겹치므로 패키지 이름으로 쓰지 않는다. (그래서 `Messenger`)
-- 전역으로 하나만 있어야 하는 관리 객체는 `Manager/`에 두고 `KSingleton`을 상속한다. 인스턴스는 생성자 대신 `get_instance()`로 얻는다.
-- 설정은 `KDataManager.get_instance().config`로 받는다. 환경 변수를 직접 읽지 않는다.
+- 전역으로 하나만 있어야 하는 관리 객체는 `Manager/`에 두고 `KSingleton`을 상속한다. 인스턴스는 생성자 대신 `get_instance()`로 얻는다. `init()`과 `deinit()`은 반드시 구현한다.
+- 설정은 `KDataManager.get_instance().config`로 받는다. 설정 파일을 직접 읽지 않는다.
 - import는 `from <패키지>.<모듈> import ...` 형태로 쓴다. (`KMain.py`를 실행하면 `K-Drone/`이 import 경로가 된다)
 
 ## 코딩 컨벤션 — 팀 Python 규칙
@@ -108,7 +109,7 @@ class KDrone:
 - 외부 입력(HTTP 요청)은 크기·시간 제한과 인증을 거친 뒤 처리한다. 수신 스레드가 Slack 전송 때문에 막히지 않게 큐로 분리한다.
 - Slack 메시지에 넣는 사용자 입력은 mrkdwn 이스케이프(`&`, `<`, `>`)를 거친다. (`<!channel>` 등 멘션 주입 방지)
 - 백그라운드 스레드는 예상 못 한 예외로 죽지 않게 로그를 남기고 계속한다.
-- 토큰(`SLACK_BOT_TOKEN`, `NOTIFY_TOKEN`)은 로그·응답·커밋에 남기지 않는다. 설정은 환경 변수로만 받는다.
+- 토큰(`slack_bot_token`, `notify_token`)은 로그·응답·커밋에 남기지 않는다. 설정은 `Config/config.json`으로만 받는다.
 
 ## 검증 및 보고
 - 코드 변경 후 `cd K-Drone && mypy --strict KMain.py App Net Messenger Manager Utils`로 타입을 확인한다. (문서만 바꾼 경우 생략)

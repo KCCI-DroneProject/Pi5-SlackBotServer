@@ -1,4 +1,5 @@
-# 토큰이 이미지에 들어가지 않게 한다. (.env는 compose의 env_file로만 넘긴다)
+# 토큰이 이미지에 들어가지 않게 한다. (Config/는 compose의 volumes로만 넘긴다)
+Config
 .env
 *.env
 

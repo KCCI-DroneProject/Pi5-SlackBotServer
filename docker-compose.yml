@@ -5,9 +5,13 @@ services:
     container_name: pi5-slackbot
     # 죽거나 Pi가 재부팅돼도 다시 뜬다. (docker compose stop/down 으로 멈춘 경우는 제외)
     restart: unless-stopped
-    env_file: .env
+    # Config/ 소유자와 같아야 설정 파일을 읽고 만들 수 있다. (id -u, id -g 로 확인)
+    user: "1005:1005"
+    volumes:
+      - ./Config:/app/Config
     ports:
-      - "${NOTIFY_PORT:-8080}:${NOTIFY_PORT:-8080}"
+      # 오른쪽은 config.json의 notify_port와 같아야 한다.
+      - "8080:8080"
     # 24시간 실행 시 SD 카드가 로그로 차지 않게 크기를 제한한다.
     logging:
       driver: json-file

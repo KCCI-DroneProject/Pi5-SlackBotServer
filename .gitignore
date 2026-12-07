@@ -8,6 +8,8 @@ venv/
 .ruff_cache/
 
 # 비밀 값 (Slack 토큰 등)
+Config/*
+!Config/.gitkeep
 .env
 *.env
 

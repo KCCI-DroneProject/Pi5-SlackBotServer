@@ -18,19 +18,23 @@ class KApp:
     def init(self) -> bool:
         init_klogger()
 
-        if not KDataManager.get_instance().load():
+        if not KDataManager.get_instance().init():
             return False
 
-        return KNetworkManager.get_instance().start()
+        if not KNetworkManager.get_instance().init():
+            return False
+
+        return True
 
     def run(self) -> None:
         signal.signal(signal.SIGINT, on_stop_signal)
         signal.signal(signal.SIGTERM, on_stop_signal)
 
         try:
-            KNetworkManager.get_instance().serve_forever()
+            KNetworkManager.get_instance().run()
         except KStopRequested as stop:
             KLOG_INFO("종료 신호 수신 (%s), 정리 중...", stop.args[0])
 
     def deinit(self) -> None:
-        KNetworkManager.get_instance().stop()
+        KNetworkManager.get_instance().deinit()
+        KDataManager.get_instance().deinit()
