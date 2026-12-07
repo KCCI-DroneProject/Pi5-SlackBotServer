@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
 from App.KCiEvent import KCiEventError, format_slack_text, parse_ci_event
-from Messenger.KSlackClient import KSlackClient, KSlackMessage
+from Net.KSlackClient import KSlackClient, KSlackMessage
 from Utils.KLogger import KLOG_DEBUG, KLOG_INFO, KLOG_WARN
 
 MAX_BODY_BYTES = 64 * 1024

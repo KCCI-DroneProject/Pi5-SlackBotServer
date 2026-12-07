@@ -1,8 +1,8 @@
 
 from Manager.KDataManager import KDataManager
 from Manager.KSingleton import KSingleton
-from Messenger.KSlackClient import KSlackClient
 from Net.KHttpServer import KHttpServer
+from Net.KSlackClient import KSlackClient
 from Utils.KLogger import KLOG_INFO, KLOG_ERROR
 
 # 모든 네트워크에서 받는다. 127.0.0.1로 열면 다른 기기·Docker 포트 연결로 접속할 수 없다.
