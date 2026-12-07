@@ -21,5 +21,7 @@ SLACK_MAX_RETRY_COUNT = 2
 SLACK_REQUEST_TIMEOUT_SECONDS = 10
 # 종료 시 전송 중인 요청(재시도 대기 포함)을 기다리는 최대 시간.
 SLACK_STOP_TIMEOUT_SECONDS = 15
+# 이벤트 수신(Socket Mode) 첫 연결이 실패했을 때 다시 시도하는 간격.
+SLACK_RECONNECT_INTERVAL_SECONDS = 30
 # users.conversations 한 페이지 크기 (Slack 권장 최대 200)
 SLACK_CONVERSATION_PAGE_SIZE = 200

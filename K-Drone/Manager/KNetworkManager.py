@@ -2,7 +2,6 @@
 from Manager.KDataManager import KDataManager
 from Manager.KSingleton import KSingleton
 from Net.KHttpServer import KHttpServer
-from Net.KSlackClient import KSlackClient
 from System.KDefine import HTTP_LISTEN_HOST
 from Utils.KLogger import KLOG_INFO, KLOG_ERROR
 
@@ -10,17 +9,14 @@ from Utils.KLogger import KLOG_INFO, KLOG_ERROR
 class KNetworkManager(KSingleton):
 
     def __init__(self) -> None:
-        self.slack_client: KSlackClient | None = None
         self.http_server: KHttpServer | None = None
 
     def init(self) -> bool:
         config = KDataManager.get_instance().config
-        self.slack_client = KSlackClient(config.slack_bot_token, config.slack_default_channel)
         try:
-            self.http_server = KHttpServer(HTTP_LISTEN_HOST, config.notify_port, config.notify_token, self.slack_client)
+            self.http_server = KHttpServer(HTTP_LISTEN_HOST, config.notify_port, config.notify_token)
         except OSError as error:
             KLOG_ERROR("포트 %d 열기 실패: %s", config.notify_port, error)
-            self.deinit()
             return False
 
         KLOG_INFO("알림 수신 대기: http://0.0.0.0:%d (다른 기기에서는 http://<이 기기 IP>:%d)",
@@ -37,7 +33,3 @@ class KNetworkManager(KSingleton):
         if self.http_server is not None:
             self.http_server.server_close()
             self.http_server = None
-
-        if self.slack_client is not None:
-            self.slack_client.stop()
-            self.slack_client = None

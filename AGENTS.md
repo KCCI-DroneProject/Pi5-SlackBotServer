@@ -11,8 +11,8 @@
 | --- | --- | --- |
 | `K-Drone/KMain.py` | 진입점 | 자유 |
 | `K-Drone/App/` | 앱 시작·실행·종료(`KApp`), CI 이벤트 검증, 메시지 포맷 | 자유 |
-| `K-Drone/Net/` | HTTP 수신 서버(`KHttpServer`), Slack 전송(`KSlackClient`) | 자유 |
-| `K-Drone/Manager/` | 싱글턴 매니저: `KSingleton`(베이스), `KDataManager`(설정), `KNetworkManager`(수신 서버·Slack 전송) | 자유 |
+| `K-Drone/Net/` | HTTP 수신 서버(`KHttpServer`), Slack 전송(`KSlackClient`), Slack 이벤트 수신(`KSlackReceiver`) | 자유 |
+| `K-Drone/Manager/` | 싱글턴 매니저: `KSingleton`(베이스), `KDataManager`(설정), `KNetworkManager`(수신 서버), `KSlackManager`(Slack 채널·메시지 전송·이벤트 처리) | 자유 |
 | `K-Drone/System/` | `KDefine.py`: 프로그램 이름·버전, 공용 상수 | 자유 |
 | `K-Drone/Utils/` | 공용 유틸: `KLogger.py`(KLOG_* 로그 함수), `KPath.py`(프로젝트 경로) | 자유 |
 | `Dockerfile`, `docker-compose.yml` | Docker 실행 (`Config/`는 이미지에 넣지 않는다) | 자유 |
@@ -109,7 +109,7 @@ class KDrone:
 - 외부 입력(HTTP 요청)은 크기·시간 제한과 인증을 거친 뒤 처리한다. 수신 스레드가 Slack 전송 때문에 막히지 않게 큐로 분리한다.
 - Slack 메시지에 넣는 사용자 입력은 mrkdwn 이스케이프(`&`, `<`, `>`)를 거친다. (`<!channel>` 등 멘션 주입 방지)
 - 백그라운드 스레드는 예상 못 한 예외로 죽지 않게 로그를 남기고 계속한다.
-- 토큰(`slack_bot_token`, `notify_token`)은 로그·응답·커밋에 남기지 않는다. 설정은 `Config/config.json`으로만 받는다.
+- 토큰(`slack_bot_token`, `slack_app_token`, `notify_token`)은 로그·응답·커밋에 남기지 않는다. 설정은 `Config/config.json`으로만 받는다.
 
 ## 검증 및 보고
 - 코드 변경 후 `cd K-Drone && mypy --strict KMain.py App Net Manager System Utils`로 타입을 확인한다. (문서만 바꾼 경우 생략)

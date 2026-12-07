@@ -3,6 +3,7 @@ from types import FrameType
 
 from Manager.KDataManager import KDataManager
 from Manager.KNetworkManager import KNetworkManager
+from Manager.KSlackManager import KSlackManager
 from System.KDefine import APP_NAME, APP_VERSION
 from Utils.KLogger import init_klogger, KLOG_INFO
 
@@ -23,7 +24,11 @@ class KApp:
         if not KDataManager.get_instance().init():
             return False
 
+        if not KSlackManager.get_instance().init():
+            return False
+
         if not KNetworkManager.get_instance().init():
+            KSlackManager.get_instance().deinit()
             return False
 
         return True
@@ -39,4 +44,5 @@ class KApp:
 
     def deinit(self) -> None:
         KNetworkManager.get_instance().deinit()
+        KSlackManager.get_instance().deinit()
         KDataManager.get_instance().deinit()

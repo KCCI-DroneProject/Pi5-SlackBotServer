@@ -29,8 +29,16 @@
         "pkce_enabled": false
     },
     "settings": {
+        "event_subscriptions": {
+            "bot_events": [
+                "channel_left",
+                "group_left",
+                "member_joined_channel",
+                "member_left_channel"
+            ]
+        },
         "org_deploy_enabled": false,
-        "socket_mode_enabled": false,
+        "socket_mode_enabled": true,
         "is_mcp_enabled": false,
         "token_rotation_enabled": false,
         "app_level_token_rotation_enabled": false

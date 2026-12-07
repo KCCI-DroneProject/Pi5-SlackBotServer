@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
 from App.KCiEvent import KCiEventError, format_slack_text, parse_ci_event
-from Net.KSlackClient import KSlackClient, KSlackMessage
+from Manager.KSlackManager import KSlackManager
 from System.KDefine import APP_NAME, HTTP_CLIENT_TIMEOUT_SECONDS, HTTP_MAX_BODY_BYTES
 from Utils.KLogger import KLOG_DEBUG, KLOG_INFO, KLOG_WARN
 
@@ -17,9 +17,8 @@ GET  /health  → 200
 class KHttpServer(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, host: str, port: int, notify_token: str, slack_client: KSlackClient):
+    def __init__(self, host: str, port: int, notify_token: str):
         self.expected_authorization = f"Bearer {notify_token}".encode()
-        self.slack_client = slack_client
         super().__init__((host, port), KHttpRequestHandler)
 
 
@@ -82,7 +81,10 @@ class KHttpRequestHandler(BaseHTTPRequestHandler):
             self._respond(HTTPStatus.BAD_REQUEST, str(error))
             return
 
-        self.server.slack_client.enqueue(KSlackMessage(text=format_slack_text(event), channel=event.channel))
+        if not KSlackManager.get_instance().send_message(format_slack_text(event), event.channel):
+            self._respond(HTTPStatus.SERVICE_UNAVAILABLE, "shutting down")
+            return
+
         KLOG_INFO("알림 접수: [%s] %s %s", event.event_type, event.project, event.status)
         self._respond(HTTPStatus.ACCEPTED, "queued")
 

@@ -1,5 +1,6 @@
 import threading
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from slack_sdk import WebClient
@@ -17,23 +18,25 @@ from System.KDefine import (
     SLACK_REQUEST_TIMEOUT_SECONDS,
     SLACK_STOP_TIMEOUT_SECONDS,
 )
-from Utils.KLogger import KLOG_INFO, KLOG_WARN, KLOG_ERROR
+from Utils.KLogger import KLOG_WARN, KLOG_ERROR
 
 
 @dataclass(frozen=True)
 class KSlackMessage:
     text: str  # Slack mrkdwn
-    channel: str = ""  # 비우면 기본 채널, 기본 채널도 없으면 봇이 초대된 모든 채널
+    channel: str = ""  # 비우면 resolve_channels가 정한다
+
+
+@dataclass(frozen=True)
+class KSlackChannel:
+    channel_id: str
+    name: str
 
 
 class KSlackClient:
 
-    def __init__(self, bot_token: str, default_channel: str):
-        self.default_channel = default_channel
-
-        if not default_channel:
-            KLOG_INFO("기본 채널이 없어 봇이 초대된 모든 채널로 보냅니다.")
-
+    def __init__(self, bot_token: str, resolve_channels: Callable[[KSlackMessage], list[str]]):
+        self.resolve_channels = resolve_channels
         # 연결 오류·5xx·429(Retry-After 준수) 재시도는 slack_sdk에 맡긴다.
         self.web_client = WebClient(
             token=bot_token,
@@ -81,12 +84,11 @@ class KSlackClient:
             try:
                 self._post(message)
             except Exception:
-                # 전송 스레드가 죽으면 이후 알림이 모두 멈추므로 어떤 예외든 로그만 남기고 계속한다.
                 KLOG_ERROR("Slack 전송 실패", exc_info=True)
 
     def _post(self, message: KSlackMessage) -> None:
         try:
-            channel_ids = self._resolve_channels(message)
+            channel_ids = self.resolve_channels(message)
         except SlackApiError as error:
             # missing_scope: channels:read, groups:read 권한 추가 후 앱 재설치 필요
             KLOG_ERROR("Slack 채널 목록 조회 실패: %s", error.response.get("error"))
@@ -104,20 +106,11 @@ class KSlackClient:
                 # not_in_channel: 봇을 채널에 초대해야 함, invalid_auth: 토큰 확인, channel_not_found: 채널 ID 확인
                 KLOG_ERROR("Slack API 오류 (%s): %s", channel_id, error.response.get("error"))
 
-    def _resolve_channels(self, message: KSlackMessage) -> list[str]:
-        if message.channel:
-            return [message.channel]
-
-        if self.default_channel:
-            return [self.default_channel]
-
-        return self._get_member_channels()
-
-    def _get_member_channels(self) -> list[str]:
-        """봇이 초대된 공개·비공개 채널 ID 목록. 초대·추방이 바로 반영되도록 매번 조회한다."""
-        channel_ids: list[str] = []
+    # 봇이 초대된 공개·비공개 채널 목록
+    def fetch_channels(self) -> list[KSlackChannel]:
+        channels: list[KSlackChannel] = []
         for page in self.web_client.users_conversations(
             types="public_channel,private_channel", exclude_archived=True, limit=SLACK_CONVERSATION_PAGE_SIZE
         ):
-            channel_ids.extend(channel["id"] for channel in page["channels"])
-        return channel_ids
+            channels.extend(KSlackChannel(channel["id"], channel["name"]) for channel in page["channels"])
+        return channels

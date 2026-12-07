@@ -1,0 +1,85 @@
+from Manager.KDataManager import KDataManager
+from Manager.KSingleton import KSingleton
+from Net.KSlackClient import KSlackChannel, KSlackClient, KSlackMessage
+from Net.KSlackReceiver import KSlackReceiver
+from Utils.KLogger import KLOG_INFO, KLOG_WARN
+
+
+class KSlackManager(KSingleton):
+
+    def __init__(self) -> None:
+        self.slack_client: KSlackClient | None = None
+        self.slack_receiver: KSlackReceiver | None = None
+        self.default_channel = ""
+
+    def init(self) -> bool:
+        config = KDataManager.get_instance().config
+        self.default_channel = config.slack_default_channel
+
+        if not self.default_channel:
+            KLOG_INFO("기본 채널이 없어 봇이 초대된 모든 채널로 보냅니다.")
+
+        self.slack_client = KSlackClient(config.slack_bot_token, self._resolve_channels)
+
+        if config.slack_app_token:
+            self.slack_receiver = KSlackReceiver(config.slack_app_token, self)
+        else:
+            KLOG_INFO("slack_app_token이 없어 Slack 이벤트를 받지 않습니다.")
+
+        return True
+
+    def deinit(self) -> None:
+        if self.slack_receiver is not None:
+            self.slack_receiver.stop()
+            self.slack_receiver = None
+
+        if self.slack_client is not None:
+            self.slack_client.stop()
+            self.slack_client = None
+
+    # 큐에 넣고 바로 반환한다. channel을 비우면 기본 채널, 기본 채널도 없으면 봇이 초대된 모든 채널로 보낸다.
+    def send_message(self, text: str, channel: str = "") -> bool:
+        # 종료 중에 다른 스레드가 deinit()을 불러도 안전하게 한 번만 읽는다.
+        slack_client = self.slack_client
+
+        if slack_client is None:
+            KLOG_WARN("Slack 전송이 준비되지 않아 메시지를 버렸습니다.")
+            return False
+
+        slack_client.enqueue(KSlackMessage(text, channel))
+        return True
+
+    # Slack API를 호출하므로 응답이 올 때까지 기다린다. 실패하면 SlackApiError가 난다.
+    def get_channels(self) -> list[KSlackChannel]:
+        slack_client = self.slack_client
+
+        if slack_client is None:
+            raise RuntimeError("KSlackManager.init()이 성공한 뒤에 get_channels()를 호출해야 합니다.")
+
+        return slack_client.fetch_channels()
+
+    # 봇이 채널에 초대됨
+    def on_bot_joined(self, channel_id: str) -> None:
+        KLOG_INFO("봇이 채널에 초대됨: %s", channel_id)
+
+    # 봇이 채널에서 빠짐
+    def on_bot_left(self, channel_id: str) -> None:
+        KLOG_INFO("봇이 채널에서 빠짐: %s", channel_id)
+
+    # 봇이 있는 채널에 멤버가 들어옴
+    def on_member_joined(self, channel_id: str, user_id: str) -> None:
+        KLOG_INFO("채널 입장: %s (%s)", user_id, channel_id)
+
+    # 봇이 있는 채널에서 멤버가 나감
+    def on_member_left(self, channel_id: str, user_id: str) -> None:
+        KLOG_INFO("채널 퇴장: %s (%s)", user_id, channel_id)
+
+    # 채널 조회가 HTTP 수신을 막지 않도록 KSlackClient의 전송 스레드에서 불린다.
+    def _resolve_channels(self, message: KSlackMessage) -> list[str]:
+        if message.channel:
+            return [message.channel]
+
+        if self.default_channel:
+            return [self.default_channel]
+
+        return [channel.channel_id for channel in self.get_channels()]

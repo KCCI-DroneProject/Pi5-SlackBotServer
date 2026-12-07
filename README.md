@@ -15,7 +15,8 @@ Jenkins (빌드 후) ──POST /notify──▶ Pi5-SlackBotServer ──chat.p
    - 봇을 초대하지 않은 공개 채널에도 보내려면 `scopes.bot`에 `chat:write.public`도 추가한다.
 3. 왼쪽 **OAuth & Permissions → Install to Workspace**를 누르고 승인한다.
 4. 발급된 **Bot User OAuth Token** (`xoxb-...`)을 복사한다. → `slack_bot_token`
-5. 알림 받을 채널마다 `/invite @앱이름`으로 봇을 초대한다.
+5. **Basic Information → App-Level Tokens**에서 `connections:write` 권한으로 토큰(`xapp-...`)을 발급한다. → `slack_app_token` (채널 입장·퇴장 이벤트를 받을 때만 필요)
+6. 알림 받을 채널마다 `/invite @앱이름`으로 봇을 초대한다.
 
 ### 어느 채널로 보내나
 - `slack_default_channel`을 비우면 **봇이 초대된 모든 채널**(공개·비공개)로 보낸다. 채널을 추가·제외하려면 봇을 초대·내보내기만 하면 된다.
@@ -23,7 +24,7 @@ Jenkins (빌드 후) ──POST /notify──▶ Pi5-SlackBotServer ──chat.p
 - 요청 본문에 `channel`을 넣으면 그 채널로만 보낸다.
 - 앱 권한(scope)을 바꾼 뒤에는 **Reinstall to Workspace**를 눌러야 반영된다. 초대된 채널 목록 조회에 `channels:read`, `groups:read`가 필요하다.
 
-Slack 쪽 설정은 이게 전부다. 이 서버는 메시지를 보내기만 하므로 Event Subscriptions, Socket Mode, 공개 URL 등록이 필요 없다.
+이벤트는 Socket Mode로 받으므로 공개 URL이나 포트 개방이 필요 없다. 이벤트 구독 목록은 매니페스트에 들어 있다.
 
 ## 2. 설치 (로컬 실행·개발용)
 
@@ -43,6 +44,7 @@ python3 -m venv .venv
 | 항목 | 필수 | 설명 |
 | --- | --- | --- |
 | `slack_bot_token` | O | `xoxb-...` 봇 토큰 |
+| `slack_app_token` |  | `xapp-...` 앱 토큰. 비우면 Slack 이벤트를 받지 않는다 |
 | `slack_default_channel` |  | 채널 ID. 비우면 봇이 초대된 모든 채널 |
 | `notify_token` | O | CI가 보낼 공유 비밀 (16자 이상, `openssl rand -hex 32`) |
 | `notify_port` |  | 수신 포트(숫자), 기본 `8080` |
@@ -99,7 +101,7 @@ journalctl -u pi5-slackbot -f
 | `message` |  | 테스트 요약, 오류 내용 등 (최대 3000바이트) |
 | `channel` |  | 채널 ID. 비우면 `slack_default_channel`, 그것도 비면 봇이 초대된 모든 채널 |
 
-응답: `202` 접수(전송은 비동기) · `400` 본문 오류 · `401` 토큰 불일치 · `413` 본문 64KB 초과.
+응답: `202` 접수(전송은 비동기) · `400` 본문 오류 · `401` 토큰 불일치 · `413` 본문 64KB 초과 · `503` 서버 종료 중.
 상태 확인: `GET /health` → `200 ok`.
 
 ### curl

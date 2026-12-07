@@ -11,6 +11,7 @@ from Utils.KPath import get_config_path
 @dataclass(frozen=True)
 class KConfig:
     slack_bot_token: str = ""  # xoxb-...
+    slack_app_token: str = ""  # xapp-... 비우면 Slack 이벤트를 받지 않는다.
     slack_default_channel: str = ""  # 채널 ID. 비우면 봇이 초대된 모든 채널로 보낸다.
     notify_token: str = ""  # CI가 Authorization: Bearer 로 보내는 공유 비밀
     notify_port: int = 8080
@@ -74,6 +75,7 @@ class KDataManager(KSingleton):
         # 파일에 빠진 항목은 KConfig의 기본값을 쓴다.
         values = asdict(KConfig()) | data
         slack_bot_token = values["slack_bot_token"]
+        slack_app_token = values["slack_app_token"]
         slack_default_channel = values["slack_default_channel"]
         notify_token = values["notify_token"]
         notify_port = values["notify_port"]
@@ -82,6 +84,10 @@ class KDataManager(KSingleton):
 
         if not isinstance(slack_bot_token, str) or not slack_bot_token.startswith("xoxb-"):
             KLOG_ERROR("slack_bot_token이 없거나 xoxb- 로 시작하지 않습니다.")
+            valid = False
+
+        if not isinstance(slack_app_token, str) or (slack_app_token and not slack_app_token.startswith("xapp-")):
+            KLOG_ERROR("slack_app_token은 비우거나 xapp- 로 시작해야 합니다.")
             valid = False
 
         if not isinstance(slack_default_channel, str):
@@ -100,4 +106,4 @@ class KDataManager(KSingleton):
         if not valid:
             return None
 
-        return KConfig(slack_bot_token, slack_default_channel, notify_token, notify_port)
+        return KConfig(slack_bot_token, slack_app_token, slack_default_channel, notify_token, notify_port)
