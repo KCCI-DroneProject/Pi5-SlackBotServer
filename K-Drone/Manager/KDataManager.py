@@ -25,6 +25,7 @@ class KDataManager(KSingleton):
     def config(self) -> KConfig:
         if self._config is None:
             raise RuntimeError("KDataManager.init()이 성공한 뒤에 config를 사용해야 합니다.")
+
         return self._config
 
     def init(self) -> bool:
@@ -65,6 +66,7 @@ class KDataManager(KSingleton):
         except (ValueError, RecursionError) as error:
             KLOG_ERROR("설정 파일이 올바른 JSON이 아닙니다: %s", error)
             return None
+
         if not isinstance(data, dict):
             KLOG_ERROR("설정 파일은 JSON 객체여야 합니다.")
             return None
@@ -77,15 +79,19 @@ class KDataManager(KSingleton):
         notify_port = values["notify_port"]
 
         valid = True
+
         if not isinstance(slack_bot_token, str) or not slack_bot_token.startswith("xoxb-"):
             KLOG_ERROR("slack_bot_token이 없거나 xoxb- 로 시작하지 않습니다.")
             valid = False
+
         if not isinstance(slack_default_channel, str):
             KLOG_ERROR("slack_default_channel은 문자열이어야 합니다.")
             valid = False
+
         if not isinstance(notify_token, str) or len(notify_token) < MIN_NOTIFY_TOKEN_LENGTH:
             KLOG_ERROR("notify_token이 없거나 %d자보다 짧습니다.", MIN_NOTIFY_TOKEN_LENGTH)
             valid = False
+
         # bool은 int의 하위 타입이라 true가 포트 1로 통과하지 않게 type으로 비교한다.
         if type(notify_port) is not int or not 1 <= notify_port <= MAX_PORT:
             KLOG_ERROR("notify_port는 1~%d 사이의 숫자여야 합니다.", MAX_PORT)
@@ -93,4 +99,5 @@ class KDataManager(KSingleton):
 
         if not valid:
             return None
+
         return KConfig(slack_bot_token, slack_default_channel, notify_token, notify_port)

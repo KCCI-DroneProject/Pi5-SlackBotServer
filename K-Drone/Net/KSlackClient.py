@@ -27,16 +27,13 @@ class KSlackMessage:
 
 
 class KSlackClient:
-    """Slack Web API(chat.postMessage)로 메시지를 보낸다.
-
-    enqueue는 바로 반환하고 전송은 내부 스레드가 순서대로 처리한다.
-    (Slack 속도 제한·네트워크 지연이 CI 요청 수신을 막지 않게 하기 위함)
-    """
 
     def __init__(self, bot_token: str, default_channel: str):
         self.default_channel = default_channel
+
         if not default_channel:
             KLOG_INFO("기본 채널이 없어 봇이 초대된 모든 채널로 보냅니다.")
+
         # 연결 오류·5xx·429(Retry-After 준수) 재시도는 slack_sdk에 맡긴다.
         self.web_client = WebClient(
             token=bot_token,
@@ -59,6 +56,7 @@ class KSlackClient:
             if len(self.queue) >= SLACK_MAX_QUEUE_SIZE:
                 self.queue.popleft()
                 KLOG_WARN("Slack 전송 큐가 가득 차 가장 오래된 메시지를 버렸습니다.")
+
             self.queue.append(message)
             self.condition.notify()
 
@@ -72,10 +70,13 @@ class KSlackClient:
         while True:
             with self.condition:
                 self.condition.wait_for(lambda: self.stopping or len(self.queue) > 0)
+
                 if self.stopping:
                     if self.queue:
                         KLOG_WARN("종료로 전송하지 못한 Slack 메시지 %d건", len(self.queue))
+
                     return
+
                 message = self.queue.popleft()
             try:
                 self._post(message)
@@ -90,6 +91,7 @@ class KSlackClient:
             # missing_scope: channels:read, groups:read 권한 추가 후 앱 재설치 필요
             KLOG_ERROR("Slack 채널 목록 조회 실패: %s", error.response.get("error"))
             return
+
         if not channel_ids:
             KLOG_WARN("보낼 채널이 없습니다. 채널에서 /invite 로 봇을 초대하세요.")
             return
@@ -105,8 +107,10 @@ class KSlackClient:
     def _resolve_channels(self, message: KSlackMessage) -> list[str]:
         if message.channel:
             return [message.channel]
+
         if self.default_channel:
             return [self.default_channel]
+
         return self._get_member_channels()
 
     def _get_member_channels(self) -> list[str]:

@@ -13,6 +13,7 @@ class KSingleton(ABC):
     def get_instance(cls: type[TSingleton]) -> TSingleton:
         with KSingleton._instances_lock:
             instance = KSingleton._instances.get(cls)
+
             if instance is None:
                 instance = cls()
                 KSingleton._instances[cls] = instance

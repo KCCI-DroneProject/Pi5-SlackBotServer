@@ -30,12 +30,14 @@ class KNetworkManager(KSingleton):
     def run(self) -> None:
         if self.http_server is None:
             raise RuntimeError("KNetworkManager.init()이 성공한 뒤에 run()을 호출해야 합니다.")
+
         self.http_server.serve_forever()
 
     def deinit(self) -> None:
         if self.http_server is not None:
             self.http_server.server_close()
             self.http_server = None
+
         if self.slack_client is not None:
             self.slack_client.stop()
             self.slack_client = None

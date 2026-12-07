@@ -32,6 +32,7 @@ class KHttpRequestHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         path = urlsplit(self.path).path
+
         if path == "/health":
             self._respond(HTTPStatus.OK, "ok")
         elif path == "/notify":
@@ -41,28 +42,35 @@ class KHttpRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = urlsplit(self.path).path
+
         if path == "/health":
             self._respond(HTTPStatus.METHOD_NOT_ALLOWED, "use GET")
             return
+
         if path != "/notify":
             self._respond(HTTPStatus.NOT_FOUND, "not found")
             return
 
         # 첫 불일치에서 멈추지 않는 비교로 응답 시간을 통한 토큰 추측을 막는다.
         authorization = self.headers.get("Authorization", "").encode()
+
         if not hmac.compare_digest(authorization, self.server.expected_authorization):
             KLOG_WARN("인증 실패한 /notify 요청 (%s)", self.client_address[0])
             self._respond(HTTPStatus.UNAUTHORIZED, "unauthorized")
             return
 
         length_text = self.headers.get("Content-Length")
+
         if length_text is None:
             self._respond(HTTPStatus.LENGTH_REQUIRED, "Content-Length required")
             return
+
         if not (length_text.isascii() and length_text.isdigit()):
             self._respond(HTTPStatus.BAD_REQUEST, "invalid Content-Length")
             return
+
         length = int(length_text)
+
         if length > HTTP_MAX_BODY_BYTES:
             self._respond(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, f"body too large (max {HTTP_MAX_BODY_BYTES} bytes)")
             return
