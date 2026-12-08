@@ -1,9 +1,3 @@
-"""KLogger: 팀 공통 로그 함수(KLOG_*)를 Python logging에 연결한다.
-
-STM, ESP, C++ 프로젝트와 같은 이름을 쓰기 위해 함수 이름 규칙(snake_case)의 예외로 대문자를 쓴다.
-메시지는 printf 형식으로 넘긴다. 예: KLOG_INFO("포트 %d 열림", port)
-"""
-
 import logging
 from logging.handlers import TimedRotatingFileHandler
 
@@ -19,7 +13,6 @@ _klogger = logging.getLogger(LOGGER_NAME)
 
 
 def init_klogger(level: int = logging.INFO) -> None:
-    """프로그램 시작 시 한 번 부른다. 라이브러리(slack_sdk 등)의 로그도 같은 형식으로 나온다."""
     logging.addLevelName(logging.WARNING, "WARN")
     logging.basicConfig(level=level, format=LOG_FORMAT)
 
@@ -50,5 +43,4 @@ def KLOG_WARN(message: str, *args: object) -> None:
 
 
 def KLOG_ERROR(message: str, *args: object, exc_info: bool = False) -> None:
-    """exc_info=True면 처리 중인 예외의 트레이스백도 함께 남긴다. (except 블록 안에서 사용)"""
     _klogger.error(message, *args, exc_info=exc_info, stacklevel=CALLER_STACK_LEVEL)

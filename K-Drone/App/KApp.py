@@ -11,8 +11,9 @@ from System.KDefine import APP_NAME, APP_VERSION
 from Utils.KLogger import init_klogger, KLOG_INFO
 
 
+# 종료 신호를 받으면 일으켜 serve_forever()를 빠져나온다.
 class KStopRequested(Exception):
-    """SIGINT/SIGTERM 수신. serve_forever 루프를 빠져나오는 데 쓴다."""
+    pass
 
 
 def on_stop_signal(signal_number: int, frame: FrameType | None) -> None:
@@ -41,8 +42,6 @@ class KApp:
             return False
 
         if not KNetworkManager.get_instance().init():
-            KGeminiManager.get_instance().deinit()
-            KSlackManager.get_instance().deinit()
             return False
 
         return True
@@ -56,6 +55,7 @@ class KApp:
         except KStopRequested as stop:
             KLOG_INFO("종료 신호 수신 (%s), 정리 중...", stop.args[0])
 
+    # init()이 중간에 실패해도 부른다.
     def deinit(self) -> None:
         KNetworkManager.get_instance().deinit()
         KGeminiManager.get_instance().deinit()

@@ -24,24 +24,22 @@ from Utils.KLogger import KLOG_WARN, KLOG_ERROR
 
 
 @dataclass(frozen=True)
+class KSlackTarget:
+    channel_ids: frozenset[str]
+    invited_only: bool = False  # 봇이 초대된 채널에만 보낸다.
+
+
+@dataclass(frozen=True)
 class KSlackMessage:
     text: str  # Slack mrkdwn. 비우면 이미지만 보낸다.
-    channel: str = ""  # 비우면 기본 채널, 기본 채널도 없으면 project_channels
-    project_channels: frozenset[str] = frozenset()  # 프로젝트를 추가한 채널. 봇이 초대된 채널에만 보낸다.
+    target: KSlackTarget
     thread_ts: str = ""  # 넣으면 그 스레드에 답장
     image_path: Path | None = None  # 글 다음에 올릴 이미지
 
 
-@dataclass(frozen=True)
-class KSlackChannel:
-    channel_id: str
-    name: str
-
-
 class KSlackClient:
 
-    def __init__(self, bot_token: str, default_channel: str):
-        self.default_channel = default_channel
+    def __init__(self, bot_token: str):
         self.web_client = self._create_web_client(bot_token)
         self.queue: deque[KSlackMessage] = deque()
         self.condition = threading.Condition()
@@ -97,7 +95,7 @@ class KSlackClient:
 
     def _post(self, message: KSlackMessage) -> None:
         try:
-            channel_ids = self._resolve_channels(message)
+            channel_ids = self._resolve_channels(message.target)
         except SlackApiError as error:
             # missing_scope: channels:read, groups:read 권한 추가 후 앱 재설치 필요
             KLOG_ERROR("Slack 채널 목록 조회 실패: %s", error.response.get("error"))
@@ -145,18 +143,11 @@ class KSlackClient:
         except (SlackClientError, OSError) as error:
             KLOG_ERROR("Slack 이미지 전송 실패 (%s): %s", image_path.name, error)
 
-    def _resolve_channels(self, message: KSlackMessage) -> list[str]:
-        if message.channel:
-            return [message.channel]
+    def _resolve_channels(self, target: KSlackTarget) -> list[str]:
+        if target.invited_only:
+            return [channel_id for channel_id in self._fetch_invited_channels() if channel_id in target.channel_ids]
 
-        if self.default_channel:
-            return [self.default_channel]
-
-        return [
-            channel.channel_id
-            for channel in self.fetch_channels()
-            if channel.channel_id in message.project_channels
-        ]
+        return list(target.channel_ids)
 
     # 커맨드를 쓴 사람에게만 보이는 답장. 봇이 초대되지 않은 채널에서도 된다.
     def post_reply(self, response_url: str, text: str) -> None:
@@ -167,11 +158,11 @@ class KSlackClient:
         if response.status_code != HTTPStatus.OK:
             KLOG_ERROR("커맨드 답장 실패: HTTP %d", response.status_code)
 
-    # 봇이 초대된 공개·비공개 채널 목록
-    def fetch_channels(self) -> list[KSlackChannel]:
-        channels: list[KSlackChannel] = []
+    # 봇이 초대된 공개·비공개 채널 ID
+    def _fetch_invited_channels(self) -> list[str]:
+        channel_ids: list[str] = []
         for page in self.web_client.users_conversations(
             types="public_channel,private_channel", exclude_archived=True, limit=SLACK_CONVERSATION_PAGE_SIZE
         ):
-            channels.extend(KSlackChannel(channel["id"], channel["name"]) for channel in page["channels"])
-        return channels
+            channel_ids.extend(channel["id"] for channel in page["channels"])
+        return channel_ids

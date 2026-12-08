@@ -6,14 +6,13 @@ from System.KDefine import CI_MAX_FIELD_BYTES, CI_MAX_MESSAGE_BYTES, CI_MAX_URL_
 EVENT_TYPES = ("build", "test", "deploy", "error")
 
 
+# 메시지는 그대로 400 응답 본문이 된다.
 class KCiEventError(ValueError):
-    """요청 본문이 올바르지 않음. 메시지는 그대로 400 응답 본문이 된다."""
+    pass
 
 
 @dataclass(frozen=True)
 class KCiEvent:
-    """CI 파이프라인이 POST /notify 로 보내는 이벤트."""
-
     event_type: str  # 필수 (JSON 키: type): build | test | deploy | error
     project: str  # 필수
     status: str = ""  # success | failure | started | cancelled 등 (아이콘 선택에 사용)
@@ -25,7 +24,6 @@ class KCiEvent:
 
 
 def _read_string(data: dict[str, object], key: str, max_bytes: int) -> str:
-    """선택 문자열 필드를 읽는다. 없거나 null이면 빈 문자열."""
     value = data.get(key)
 
     if value is None:
@@ -41,7 +39,6 @@ def _read_string(data: dict[str, object], key: str, max_bytes: int) -> str:
 
 
 def parse_ci_event(body: bytes) -> KCiEvent:
-    """JSON 본문을 검증해 이벤트로 바꾼다. 실패하면 KCiEventError."""
     try:
         data = json.loads(body)
     except (ValueError, RecursionError):

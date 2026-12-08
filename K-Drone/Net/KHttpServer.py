@@ -12,11 +12,6 @@ from System.KEvent import KNotifyEvent
 from Utils.KLogger import KLOG_DEBUG, KLOG_INFO, KLOG_WARN
 
 
-"""
-POST /notify  (Authorization: Bearer <notify_token>, JSON 본문) → Slack 전송 큐에 넣고 202
-GET  /health  → 200
-"""
-
 class KHttpServer(ThreadingHTTPServer):
     daemon_threads = True
 
@@ -84,7 +79,7 @@ class KHttpRequestHandler(BaseHTTPRequestHandler):
             self._respond(HTTPStatus.BAD_REQUEST, str(error))
             return
 
-        if not KSlackManager.get_instance().has_target_channel(event.channel, event.project):
+        if not KSlackManager.get_instance().get_target(event.channel, event.project).channel_ids:
             KLOG_WARN("프로젝트를 추가한 채널이 없어 알림을 보내지 않았습니다: %s", event.project)
             self._respond(HTTPStatus.OK, "no channel for this project")
             return
