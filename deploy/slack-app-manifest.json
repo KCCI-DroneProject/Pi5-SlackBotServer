@@ -15,7 +15,7 @@
                 "command": "/gem",
                 "description": "K-Drone 전담 알리미 젬쨩 호출",
                 "should_escape": false,
-                "usage_hint": "[add | remove | list | help]"
+                "usage_hint": "[add | remove | list | remind | reminders | unremind | help]"
             }
         ]
     },
@@ -35,7 +35,8 @@
                 "mpim:read",
                 "pins:read",
                 "pins:write",
-                "groups:write"
+                "groups:write",
+                "users:read"
             ]
         },
         "pkce_enabled": false

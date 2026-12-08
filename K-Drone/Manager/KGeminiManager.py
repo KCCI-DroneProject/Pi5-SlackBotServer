@@ -9,6 +9,7 @@ from System.KDefine import (
     GEMINI_MAX_ANSWER_LENGTH,
     GEMINI_MAX_QUESTION_LENGTH,
     GEMINI_MAX_QUEUE_SIZE,
+    GEMINI_MAX_THREAD_LENGTH,
     GEMINI_STOP_TIMEOUT_SECONDS,
 )
 from System.KEvent import KMentionEvent, KNotifyEvent
@@ -88,7 +89,7 @@ class KGeminiManager(KSingleton):
 
     def _answer(self, event: KMentionEvent) -> None:
         try:
-            answer = self.gemini_client.ask(f"{self.prompt}\n## 디시콘 목록\n{KEmoji.get_catalog()}\n\n## 동료가 보낸 메시지\n{event.text}")
+            answer = self.gemini_client.ask(f"{self.prompt}\n## 디시콘 목록\n{KEmoji.get_catalog()}\n\n## 스레드 대화\n{self._get_thread_text(event)}\n\n## 동료가 보낸 메시지\n{event.text}")
         except KGeminiError as error:
             KLOG_ERROR("제미나이 응답 실패: %s", error)
             self._reply_notice(event, "GEMINI_FAILED")
@@ -104,6 +105,19 @@ class KGeminiManager(KSingleton):
             answer = f"{answer[:GEMINI_MAX_ANSWER_LENGTH]}…"
 
         self._reply(event, KText.get("GEMINI_ANSWER", answer=answer), emoji)
+
+    def _get_thread_text(self, event: KMentionEvent) -> str:
+        messages = KSlackManager.get_instance().get_thread(event.channel_id, event.thread_ts)
+
+        if messages is None:
+            return "(읽지 못함)"
+
+        # 스레드 밖에서 부르면 멘션한 글 하나뿐이다.
+        if len(messages) <= 1:
+            return "(없음)"
+
+        # 너무 길면 최근 대화를 남긴다.
+        return "\n".join(messages)[-GEMINI_MAX_THREAD_LENGTH:]
 
     def _choose_emoji(self, event: KNotifyEvent) -> str:
         try:

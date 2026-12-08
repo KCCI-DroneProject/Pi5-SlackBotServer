@@ -6,6 +6,7 @@ from dataclasses import asdict, dataclass
 from Manager.KSingleton import KSingleton
 from System.KDefine import MAX_PORT, MIN_NOTIFY_TOKEN_LENGTH
 from Utils.KEmoji import KEmoji
+from Utils.KJson import write_json
 from Utils.KLogger import KLOG_ERROR
 from Utils.KPath import get_channels_path, get_config_path
 from Utils.KText import KText
@@ -111,15 +112,7 @@ class KDataManager(KSingleton):
 
     # _channels_lock을 잡은 상태에서 부른다.
     def _save_channels(self, channels: frozenset[str]) -> None:
-        # 쓰는 도중에 꺼져도 기존 파일이 깨지지 않게 임시 파일에 쓴 뒤 바꾼다.
-        channels_path = get_channels_path()
-        temporary_path = channels_path.with_suffix(".tmp")
-        with open(temporary_path, "w", encoding="utf-8") as file:
-            json.dump(sorted(channels), file, indent=4)
-            file.write("\n")
-            file.flush()
-            os.fsync(file.fileno())
-        os.replace(temporary_path, channels_path)
+        write_json(get_channels_path(), sorted(channels))
         self._channels = channels
 
     @staticmethod

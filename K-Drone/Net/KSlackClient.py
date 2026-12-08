@@ -1,3 +1,5 @@
+import html
+import re
 import threading
 from collections import deque
 from dataclasses import dataclass
@@ -17,6 +19,7 @@ from System.KDefine import (
     SLACK_CONVERSATION_PAGE_SIZE,
     SLACK_MAX_QUEUE_SIZE,
     SLACK_MAX_RETRY_COUNT,
+    SLACK_MAX_THREAD_MESSAGES,
     SLACK_REQUEST_TIMEOUT_SECONDS,
     SLACK_STOP_TIMEOUT_SECONDS,
 )
@@ -44,6 +47,7 @@ class KSlackClient:
         self.queue: deque[KSlackMessage] = deque()
         self.condition = threading.Condition()
         self.stopping = False
+        self.user_names: dict[str, str] = {}
 
         # daemon: 종료 대기 시간을 넘긴 전송이 프로세스 종료를 막지 않게 한다.
         self.worker = threading.Thread(target=self._run, name="slack-sender", daemon=True)
@@ -157,6 +161,36 @@ class KSlackClient:
 
         if response.status_code != HTTPStatus.OK:
             KLOG_ERROR("커맨드 답장 실패: HTTP %d", response.status_code)
+
+    # 스레드의 글을 "이름: 내용"으로 오래된 것부터 반환한다. 응답이 올 때까지 기다리고, 실패하면 SlackApiError가 난다.
+    def fetch_thread(self, channel_id: str, thread_ts: str) -> list[str]:
+        # shortcut: 앞에서부터 한 페이지만 읽음, 스레드가 SLACK_MAX_THREAD_MESSAGES개를 넘으면 페이지를 넘겨야 한다.
+        response = self.web_client.conversations_replies(channel=channel_id, ts=thread_ts, limit=SLACK_MAX_THREAD_MESSAGES)
+        messages: list[str] = []
+
+        for message in response["messages"]:
+            # 이미지만 올린 글은 내용이 없다.
+            if message.get("text"):
+                text = re.sub(r"<@(\w+)>", lambda match: f"@{self._get_user_name(match[1])}", message["text"])
+                messages.append(f"{self._get_user_name(message.get('user', ''))}: {html.unescape(text)}")
+
+        return messages
+
+    # 이름을 알 수 없으면 사용자 ID를 그대로 쓴다.
+    def _get_user_name(self, user_id: str) -> str:
+        if user_id in self.user_names:
+            return self.user_names[user_id]
+
+        try:
+            user = self.web_client.users_info(user=user_id)["user"]
+        except SlackApiError as error:
+            # missing_scope: users:read 권한 추가 후 앱 재설치 필요
+            KLOG_WARN("Slack 사용자 이름 조회 실패 (%s): %s", user_id, error.response.get("error"))
+            return user_id
+
+        name: str = user["profile"].get("display_name") or user.get("real_name") or user_id
+        self.user_names[user_id] = name
+        return name
 
     # 봇이 초대된 공개·비공개 채널 ID
     def _fetch_invited_channels(self) -> list[str]:

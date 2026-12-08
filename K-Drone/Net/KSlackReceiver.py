@@ -72,7 +72,7 @@ class KSlackReceiver:
                 KEventManager.get_instance().emit(KCommandEvent(
                     channel_id=request.payload.get("channel_id", ""),
                     user_id=request.payload.get("user_id", ""),
-                    text=request.payload.get("text", ""),
+                    text=html.unescape(request.payload.get("text", "")),
                     response_url=request.payload.get("response_url", ""),
                 ))
 

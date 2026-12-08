@@ -14,6 +14,10 @@ def get_channels_path() -> Path:
     return get_project_root() / "Config" / "channels.json"
 
 
+def get_reminders_path() -> Path:
+    return get_project_root() / "Config" / "reminders.json"
+
+
 def get_log_path() -> Path:
     return get_project_root() / "Logs" / "KDrone.log"
 

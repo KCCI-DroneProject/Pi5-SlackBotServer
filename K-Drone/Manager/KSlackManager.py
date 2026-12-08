@@ -1,3 +1,5 @@
+from slack_sdk.errors import SlackClientError
+
 from Manager.KDataManager import KDataManager
 from Manager.KEventManager import KEventManager
 from Manager.KSingleton import KSingleton
@@ -5,7 +7,7 @@ from Net.KSlackClient import KSlackClient, KSlackMessage, KSlackTarget
 from Net.KSlackReceiver import KSlackReceiver
 from System.KEvent import KBotJoinedEvent, KBotLeftEvent, KMemberJoinedEvent, KMemberLeftEvent, KMentionEvent
 from Utils.KEmoji import KEmoji
-from Utils.KLogger import KLOG_INFO, KLOG_WARN
+from Utils.KLogger import KLOG_ERROR, KLOG_INFO, KLOG_WARN
 
 
 class KSlackManager(KSingleton):
@@ -72,6 +74,20 @@ class KSlackManager(KSingleton):
             return KSlackTarget(frozenset({fixed_channel}))
 
         return KSlackTarget(data_manager.get_channels(), invited_only=True)
+
+    # 스레드의 글을 "이름: 내용"으로 반환한다. 응답이 올 때까지 기다린다. 읽지 못하면 None이다.
+    def get_thread(self, channel_id: str, thread_ts: str) -> list[str] | None:
+        slack_client = self.slack_client
+
+        if slack_client is None:
+            return None
+
+        try:
+            return slack_client.fetch_thread(channel_id, thread_ts)
+        except (SlackClientError, OSError) as error:
+            # missing_scope: channels:history, groups:history 권한 추가 후 앱 재설치 필요
+            KLOG_ERROR("Slack 스레드 읽기 실패 (%s): %s", channel_id, error)
+            return None
 
     def send_reply(self, response_url: str, text: str) -> None:
         slack_client = self.slack_client

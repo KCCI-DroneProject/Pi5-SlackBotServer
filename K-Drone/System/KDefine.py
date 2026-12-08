@@ -39,6 +39,15 @@ SLACK_STOP_TIMEOUT_SECONDS = 15
 SLACK_RECONNECT_INTERVAL_SECONDS = 30
 # users.conversations 한 페이지 크기 (Slack 권장 최대 200)
 SLACK_CONVERSATION_PAGE_SIZE = 200
+# 멘션받은 스레드에서 읽는 최대 메시지 수
+SLACK_MAX_THREAD_MESSAGES = 200
+
+# 리마인더
+# 커맨드에 쓰는 요일 이름 → 요일 번호 (월요일 0 ~ 일요일 6)
+REMINDER_DAYS = {"평일": range(0, 5), "주말": range(5, 7), "매일": range(0, 7)}
+MAX_CHANNEL_REMINDERS = 20
+REMINDER_MAX_LENGTH = 1000
+REMINDER_STOP_TIMEOUT_SECONDS = 5
 
 # Res/Emoji에서 이미지로 볼 확장자
 EMOJI_EXTENSIONS = (".png", ".jpg", ".jpeg", ".gif", ".webp")
@@ -50,6 +59,8 @@ EMOJI_PATTERN = re.compile(r"\[디시콘:([^\]\n]*)\]")
 # 제미나이 (agy 실행)
 GEMINI_MAX_QUEUE_SIZE = 10
 GEMINI_MAX_QUESTION_LENGTH = 4000
+# 질문과 함께 넘기는 스레드 대화의 최대 글자 수. 실행 인자 하나는 128KB를 넘을 수 없다.
+GEMINI_MAX_THREAD_LENGTH = 20000
 # Slack이 권장하는 메시지 한 건의 최대 글자 수
 GEMINI_MAX_ANSWER_LENGTH = 4000
 # 문서 작성처럼 도구를 여러 번 쓰는 작업까지 기다린다.
