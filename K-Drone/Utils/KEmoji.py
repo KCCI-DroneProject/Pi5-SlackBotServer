@@ -41,7 +41,7 @@ class KEmoji:
     def find(cls, name: str) -> Path | None:
         return cls._get_paths().get(name)
 
-    # 글에 적힌 [디시콘:이름]에서 이름을 꺼낸다. 여러 개면 마지막 것, 없으면 빈 글자다.
+    # 글에 적힌 [에모지:이름]에서 이름을 꺼낸다. 여러 개면 마지막 것, 없으면 빈 글자다.
     @staticmethod
     def parse_name(text: str) -> str:
         names: list[str] = EMOJI_PATTERN.findall(text)
@@ -51,7 +51,7 @@ class KEmoji:
 
         return names[-1].strip()
 
-    # 글에서 [디시콘:이름]을 지운다.
+    # 글에서 [에모지:이름]을 지운다.
     @staticmethod
     def remove_tag(text: str) -> str:
         return EMOJI_PATTERN.sub("", text).strip()

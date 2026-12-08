@@ -111,4 +111,4 @@ curl -X POST http://<pi5-주소>:8080/notify \
 | --- | --- |
 | [Res/Text/text.csv](Res/Text/text.csv) | 고정 문구. 같은 `key`가 여러 줄이면 무작위로 하나를 쓴다. `{project}` 같은 이름은 고치지 않는다 |
 | [Res/Prompt/GEMINI.md](Res/Prompt/GEMINI.md) | 제미나이의 말투와 규칙 |
-| [Res/Emoji](Res/Emoji), [Res/Text/image.csv](Res/Text/image.csv) | 디시콘 이미지와 설명. 이미지를 넣고 `image.csv`에 한 줄 추가한다 |
+| [Res/Emoji](Res/Emoji), [Res/Text/image.csv](Res/Text/image.csv) | 에모지 이미지와 설명. 이미지를 넣고 `image.csv`에 한 줄 추가한다 |

@@ -54,7 +54,7 @@ EMOJI_EXTENSIONS = (".png", ".jpg", ".jpeg", ".gif", ".webp")
 # 제미나이에게 한 번에 보여줄 이미지 수. 전부 보여주면 비슷한 글에 늘 같은 것만 고른다.
 EMOJI_CANDIDATE_COUNT = 10
 # 제미나이가 답에 적은 이미지 이름. Res/Prompt/GEMINI.md에서 알려준 형식과 같아야 한다.
-EMOJI_PATTERN = re.compile(r"\[디시콘:([^\]\n]*)\]")
+EMOJI_PATTERN = re.compile(r"\[에모지:([^\]\n]*)\]")
 
 # 제미나이 (agy 실행)
 GEMINI_MAX_QUEUE_SIZE = 10
