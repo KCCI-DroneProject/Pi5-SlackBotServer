@@ -48,6 +48,14 @@ class KNotifyEvent(KEvent):
     channel: str
 
 
+# 지난 작업 요약을 넣어 보낼 리마인더의 시간이 됨
+@dataclass(frozen=True)
+class KReminderSummaryEvent(KEvent):
+    channel_id: str
+    date: str  # 글에 보여줄 날짜
+    text: str  # REMINDER_SUMMARY_TAG가 들어 있는 글
+
+
 # 사용자가 Slack에서 커맨드를 입력함
 @dataclass(frozen=True)
 class KCommandEvent(KEvent):

@@ -11,8 +11,9 @@ from System.KDefine import (
     GEMINI_MAX_QUEUE_SIZE,
     GEMINI_MAX_THREAD_LENGTH,
     GEMINI_STOP_TIMEOUT_SECONDS,
+    REMINDER_SUMMARY_TAG,
 )
-from System.KEvent import KMentionEvent, KNotifyEvent
+from System.KEvent import KMentionEvent, KNotifyEvent, KReminderSummaryEvent
 from Utils.KEmoji import KEmoji
 from Utils.KLogger import KLOG_ERROR, KLOG_INFO
 from Utils.KPath import get_prompt_path
@@ -24,7 +25,7 @@ class KGeminiManager(KSingleton):
     def __init__(self) -> None:
         self.prompt = ""
         self.gemini_client = KGeminiClient()
-        self.queue: queue.Queue[KMentionEvent | KNotifyEvent] = queue.Queue(GEMINI_MAX_QUEUE_SIZE)
+        self.queue: queue.Queue[KMentionEvent | KNotifyEvent | KReminderSummaryEvent] = queue.Queue(GEMINI_MAX_QUEUE_SIZE)
         self.stop_event = threading.Event()
         # daemon: 종료 대기 시간을 넘긴 답변이 프로세스 종료를 막지 않게 한다.
         self.worker = threading.Thread(target=self._run, name="gemini-worker", daemon=True)
@@ -39,6 +40,7 @@ class KGeminiManager(KSingleton):
         self.worker.start()
         KEventManager.get_instance().subscribe(KMentionEvent, self.on_mention)
         KEventManager.get_instance().subscribe(KNotifyEvent, self.on_notify)
+        KEventManager.get_instance().subscribe(KReminderSummaryEvent, self.on_reminder_summary)
         return True
 
     def deinit(self) -> None:
@@ -71,6 +73,13 @@ class KGeminiManager(KSingleton):
         else:
             self._send_emoji(event, KEmoji.get_random())
 
+    # 지난 작업 요약을 넣어 보낼 리마인더의 시간이 됨
+    def on_reminder_summary(self, event: KReminderSummaryEvent) -> None:
+        try:
+            self.queue.put_nowait(event)
+        except queue.Full:
+            self._send_reminder(event, KText.get("REMINDER_SUMMARY_FAILED"), KEmoji.get_random())
+
     def _run(self) -> None:
         while not self.stop_event.is_set():
             try:
@@ -80,10 +89,15 @@ class KGeminiManager(KSingleton):
                 continue
 
             try:
-                if isinstance(event, KNotifyEvent):
-                    self._send_emoji(event, self._choose_emoji(event))
-                else:
-                    self._answer(event)
+                match event:
+                    case KMentionEvent():
+                        self._answer(event)
+
+                    case KNotifyEvent():
+                        self._send_emoji(event, self._choose_emoji(event))
+
+                    case KReminderSummaryEvent():
+                        self._summarize(event)
             except Exception:
                 KLOG_ERROR("제미나이 작업 실패", exc_info=True)
 
@@ -105,6 +119,24 @@ class KGeminiManager(KSingleton):
             answer = f"{answer[:GEMINI_MAX_ANSWER_LENGTH]}…"
 
         self._reply(event, KText.get("GEMINI_ANSWER", answer=answer), emoji)
+
+    # 요약에 실패해도 리마인더는 보낸다.
+    def _summarize(self, event: KReminderSummaryEvent) -> None:
+        try:
+            answer = self.gemini_client.ask(f"{self.prompt}\n## 에모지 목록\n{KEmoji.get_catalog()}\n\n## 지난 작업 요약 요청\n오늘은 {event.date}이야.")
+        except KGeminiError as error:
+            KLOG_ERROR("지난 작업 요약 실패: %s", error)
+            self._send_reminder(event, KText.get("REMINDER_SUMMARY_FAILED"), KEmoji.get_random())
+            return
+
+        summary = KEmoji.remove_tag(answer)[:GEMINI_MAX_ANSWER_LENGTH]
+        self._send_reminder(event, summary, KEmoji.parse_name(answer))
+
+    def _send_reminder(self, event: KReminderSummaryEvent, summary: str, emoji: str) -> None:
+        # 요약이 앞 글에 붙지 않게 줄을 나눈다.
+        before, _, after = event.text.partition(REMINDER_SUMMARY_TAG)
+        text = "\n\n".join(part.strip() for part in (before, summary, after) if part.strip())
+        KSlackManager.get_instance().send_message(KText.get("REMINDER", date=event.date, text=text), channel=event.channel_id, emoji=emoji)
 
     def _get_thread_text(self, event: KMentionEvent) -> str:
         messages = KSlackManager.get_instance().get_thread(event.channel_id, event.thread_ts)

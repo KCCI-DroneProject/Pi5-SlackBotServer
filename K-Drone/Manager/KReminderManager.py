@@ -2,9 +2,11 @@ import threading
 from datetime import datetime
 
 from Manager.KDataManager import KDataManager
+from Manager.KEventManager import KEventManager
 from Manager.KSingleton import KSingleton
 from Manager.KSlackManager import KSlackManager
-from System.KDefine import REMINDER_DAYS, REMINDER_STOP_TIMEOUT_SECONDS
+from System.KDefine import REMINDER_DAYS, REMINDER_STOP_TIMEOUT_SECONDS, REMINDER_SUMMARY_TAG
+from System.KEvent import KReminderSummaryEvent
 from Utils.KEmoji import KEmoji
 from Utils.KLogger import KLOG_ERROR, KLOG_INFO
 from Utils.KText import KText
@@ -52,6 +54,11 @@ class KReminderManager(KSingleton):
                 continue
 
             date = f"{now.month}월 {now.day}일 ({WEEKDAY_NAMES[now.weekday()]})"
-            text = KText.get("REMINDER", date=date, text=reminder.text)
-            KSlackManager.get_instance().send_message(text, channel=reminder.channel_id, emoji=KEmoji.get_random())
+
+            if REMINDER_SUMMARY_TAG in reminder.text:
+                KEventManager.get_instance().emit(KReminderSummaryEvent(reminder.channel_id, date, reminder.text))
+            else:
+                text = KText.get("REMINDER", date=date, text=reminder.text)
+                KSlackManager.get_instance().send_message(text, channel=reminder.channel_id, emoji=KEmoji.get_random())
+
             KLOG_INFO("리마인더 전송: %s %s (%s)", reminder.days, reminder.time, reminder.channel_id)

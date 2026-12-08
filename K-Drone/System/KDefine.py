@@ -45,6 +45,8 @@ SLACK_MAX_THREAD_MESSAGES = 200
 # 리마인더
 # 커맨드에 쓰는 요일 이름 → 요일 번호 (월요일 0 ~ 일요일 6)
 REMINDER_DAYS = {"평일": range(0, 5), "주말": range(5, 7), "매일": range(0, 7)}
+# 리마인더 글에 쓰면 제미나이가 쓴 지난 작업 요약으로 바뀐다.
+REMINDER_SUMMARY_TAG = "{요약}"
 MAX_CHANNEL_REMINDERS = 20
 REMINDER_MAX_LENGTH = 1000
 REMINDER_STOP_TIMEOUT_SECONDS = 5
