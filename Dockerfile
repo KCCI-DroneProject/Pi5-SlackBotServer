@@ -5,9 +5,9 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-# 멘션에 답할 때 실행하는 Antigravity CLI(agy)
+# 멘션에 답할 때 실행하는 Antigravity CLI(agy)와 커밋을 읽을 때 쓰는 git
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl \
+    && apt-get install -y --no-install-recommends ca-certificates curl git \
     && rm -rf /var/lib/apt/lists/* \
     && curl -fsSL https://antigravity.google/cli/install.sh -o /tmp/install-agy.sh \
     && bash /tmp/install-agy.sh --dir /usr/local/bin \

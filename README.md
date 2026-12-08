@@ -25,7 +25,7 @@ Jenkins (빌드 후) ──POST /notify──▶ Pi5-SlackBotServer ──chat.p
 - 앱 권한(scope)을 바꾼 뒤에는 **Reinstall to Workspace**를 눌러야 반영된다. 초대된 채널 목록 조회에 `channels:read`, `groups:read`가 필요하다.
 
 ### 커맨드
-채널마다 받을 프로젝트를 정한다. 추가한 프로젝트의 알림만 오고, 추가한 프로젝트가 없는 채널에는 알림이 오지 않는다. 프로젝트 이름은 `/notify`의 `project`와 같아야 하고 대소문자는 구분하지 않는다.
+채널마다 받을 프로젝트를 정한다. 추가한 프로젝트의 알림만 오고, 추가한 프로젝트가 없는 채널에는 알림이 오지 않는다. 프로젝트 이름은 `/notify`의 `project`와 같아야 하고 대소문자는 구분하지 않는다. GitHub 저장소 이름으로 맞추면 커밋 정리에도 쓴다.
 
 | 커맨드 | 설명 |
 | --- | --- |
@@ -51,8 +51,11 @@ docker compose build
 docker compose run --rm slackbot sh -c 'mkdir -p "$HOME" && agy'
 ```
 
+#### 커밋 정리
+`/gem add <저장소 이름>`으로 추가한 채널에서 `@젬쨩 오늘 커밋 정리해줘`처럼 보내면 GitHub에서 모든 브랜치의 커밋을 읽어 정리한다. `이번 주`, `전체`처럼 기간을 말해도 된다. `KCCI-DroneProject`의 공개 저장소만 읽으므로 로그인이 필요 없다. 커밋 기록은 작업 폴더의 `commits/`에 받아 둔다.
+
 #### Confluence 일일보고
-`@젬쨩 일일보고 올려줘. 오늘 한 일: ...`처럼 보내면 Confluence의 `일일 보고 기록` 폴더에 날짜별 페이지를 만든다. 규칙은 [Res/Prompt/GEMINI.md](Res/Prompt/GEMINI.md)에 있다. Atlassian MCP를 한 번 등록하고 로그인해야 한다. (`Config/home`에 저장)
+`@젬쨩 일일보고 올려줘. 오늘 한 일: ...`처럼 보내면 오늘 커밋까지 모아 Confluence의 `일일 보고 기록` 폴더에 날짜별 페이지를 만든다. 규칙은 [Res/Prompt/GEMINI.md](Res/Prompt/GEMINI.md)에 있다. Atlassian MCP를 한 번 등록하고 로그인해야 한다. (`Config/home`에 저장)
 
 ```bash
 docker compose run --rm slackbot agy mcp add atlassian https://mcp.atlassian.com/v2/mcp
