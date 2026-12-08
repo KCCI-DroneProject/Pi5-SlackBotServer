@@ -84,6 +84,7 @@ curl -X POST http://<pi5-주소>:8080/notify \
 | `project` | O | 프로젝트 이름. 알림 제목에 보인다 |
 | `status` |  | `success`, `failure`, `unstable`, `started`, `cancelled` 등 |
 | `branch`, `commit` |  | 브랜치, 커밋 |
+| `repo` |  | GitHub 저장소 주소(`https://...`). 넣으면 커밋과 오류가 난 줄에 링크를 건다 |
 | `url` |  | 빌드 링크 |
 | `message` |  | 테스트 요약, 오류 내용 등 (최대 5000바이트) |
 | `channel` |  | 채널 ID. 넣으면 그 채널로만 보낸다 |

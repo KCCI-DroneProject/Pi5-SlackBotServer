@@ -1,7 +1,20 @@
+import re
+from urllib.parse import quote
+
 from Ci.KCiEvent import KCiEvent
 from Utils.KText import KText
 
 SHORT_COMMIT_LENGTH = 7
+MAX_ERROR_LINKS = 5
+
+# 빌드 로그에서 오류가 난 파일과 줄 번호. 저장소 밖 파일(/usr/include 등)은 절대 경로라 걸리지 않는다.
+#   K-Drone/App/Src/KApp.cpp:71:23: error: ...
+#   /usr/bin/ld: K-Drone/App/Src/KApp.cpp:71:(.text+0x9): undefined reference to ...
+#   CMake Error at CMakeLists.txt:51 (find_package):
+ERROR_LOCATION_PATTERN = re.compile(
+    r"^(?:CMake Error at |\S*ld: )?([\w.+-][\w./+-]*):(\d+)(?: \(|:.*(?:error:|undefined reference|multiple definition))",
+    re.MULTILINE,
+)
 
 # CI가 보낸 status → text.csv의 EMOJI_*, NOTIFY_* key
 STATUS_KEYS = {
@@ -36,15 +49,45 @@ def format_ci_event(event: KCiEvent) -> str:
         details.append(KText.get("CI_BRANCH", branch=event.branch))
 
     if event.commit:
-        details.append(KText.get("CI_COMMIT", commit=event.commit[:SHORT_COMMIT_LENGTH]))
+        details.append(_format_commit(event))
 
     if details:
         lines.append(" · ".join(details))
 
     if event.message:
+        lines.extend(_format_error_links(event))
         lines.append(KText.get("CI_MESSAGE", message=event.message))
 
     if event.url:
         lines.append(KText.get("CI_URL", url=event.url))
 
     return "\n".join(lines)
+
+
+def _format_commit(event: KCiEvent) -> str:
+    short_commit = event.commit[:SHORT_COMMIT_LENGTH]
+
+    if not event.repo:
+        return KText.get("CI_COMMIT", commit=short_commit)
+
+    return KText.get("CI_COMMIT_LINK", commit=short_commit, url=f"{_get_repo_url(event)}/commit/{quote(event.commit)}")
+
+
+# 오류가 난 줄을 빌드한 커밋 기준으로 여는 링크
+def _format_error_links(event: KCiEvent) -> list[str]:
+    if not event.repo or not event.commit:
+        return []
+
+    # 같은 헤더의 오류가 여러 번 나오므로 순서를 지키며 중복을 뺀다.
+    locations = list(dict.fromkeys(ERROR_LOCATION_PATTERN.findall(event.message)))
+    blob_url = f"{_get_repo_url(event)}/blob/{quote(event.commit)}"
+
+    return [
+        KText.get("CI_ERROR_LINK", location=f"{path}:{line}", url=f"{blob_url}/{quote(path)}#L{line}")
+        for path, line in locations[:MAX_ERROR_LINKS]
+    ]
+
+
+# Jenkins의 GIT_URL은 .git으로 끝난다.
+def _get_repo_url(event: KCiEvent) -> str:
+    return event.repo.rstrip("/").removesuffix(".git")
