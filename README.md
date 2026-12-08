@@ -107,6 +107,8 @@ python3 -m venv .venv
 | `notify_token` | O | CI가 보낼 공유 비밀 (16자 이상, `openssl rand -hex 32`) |
 | `notify_port` |  | 수신 포트(숫자), 기본 `8080` |
 
+로그는 콘솔과 `Logs/KDrone.log`에 남는다. 자정이 지나면 지난 로그를 `KDrone.log.2026-12-08`처럼 날짜를 붙여 옮기고 15일 동안 보관한다.
+
 ### Docker로 24시간 실행 (권장)
 
 ```bash
@@ -123,7 +125,7 @@ docker compose ps                         # 상태 (healthy 확인)
 - 코드를 바꾼 뒤에는 `docker compose up -d --build`로 다시 빌드한다. `config.json`만 바꿨으면 `docker compose restart`로 충분하다.
 - `Config/`는 이미지에 들어가지 않고 볼륨으로 연결된다. `config.json`이 없으면 컨테이너가 만든다.
 - 외부 포트는 `docker-compose.yml`의 `ports` 왼쪽 값으로 바꾼다. `notify_port`를 바꾸면 오른쪽 값도 맞춘다.
-- 로그는 10MB × 3개로 제한된다.
+- `docker compose logs`의 로그는 10MB × 3개로 제한된다. 날짜별 로그 파일은 `Logs/`에 따로 남는다.
 
 ### systemd 서비스로 등록 (Docker를 쓰지 않을 때)
 
@@ -135,7 +137,7 @@ sudo python3 -m venv /opt/pi5-slackbot/.venv
 sudo /opt/pi5-slackbot/.venv/bin/pip install -r /opt/pi5-slackbot/requirements.txt
 
 sudo useradd --system --shell /usr/sbin/nologin pi5-slackbot
-sudo install -d -m 700 -o pi5-slackbot -g pi5-slackbot /opt/pi5-slackbot/Config
+sudo install -d -m 700 -o pi5-slackbot -g pi5-slackbot /opt/pi5-slackbot/Config /opt/pi5-slackbot/Logs
 sudo install -m 600 -o pi5-slackbot -g pi5-slackbot Config/config.json /opt/pi5-slackbot/Config/   # 값을 채운 파일
 sudo install -m 644 deploy/pi5-slackbot.service /etc/systemd/system/
 sudo systemctl daemon-reload

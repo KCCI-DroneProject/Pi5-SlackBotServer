@@ -3,6 +3,7 @@ Config
 .env
 *.env
 
+Logs
 .git
 .venv
 venv

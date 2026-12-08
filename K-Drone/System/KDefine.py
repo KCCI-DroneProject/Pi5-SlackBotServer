@@ -3,7 +3,10 @@ import re
 
 # 프로그램 정보
 APP_NAME = "Pi5-SlackBot"
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.3.0"
+
+# 로그 파일을 날짜별로 보관하는 일수. 지나면 자동으로 지운다.
+LOG_KEEP_DAYS = 15
 
 # 설정 검사 기준
 MAX_PORT = 65535

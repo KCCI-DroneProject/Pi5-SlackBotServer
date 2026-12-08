@@ -25,4 +25,6 @@ Config/*
 .DS_Store
 
 # 로그
+Logs/*
+!Logs/.gitkeep
 *.log

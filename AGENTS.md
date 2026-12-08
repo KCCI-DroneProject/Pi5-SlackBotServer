@@ -19,6 +19,7 @@
 | `K-Drone/Utils/` | 공용 유틸: `KLogger.py`(KLOG_* 로그 함수), `KPath.py`(프로젝트 경로), `KEmoji.py`(이미지 고르기), `KCsv.py`(CSV 읽기), `KText.py`(봇 문구) | 자유 |
 | `Dockerfile`, `docker-compose.yml` | Docker 실행 (`Config/`는 이미지에 넣지 않는다) | 자유 |
 | `Config/` | `config.json` (없으면 실행 시 자동 생성), `channels.json` (커맨드로 저장), `home/` (Docker의 agy 로그인 정보) | 커밋하지 않는다 |
+| `Logs/` | 날짜별 로그 파일 (실행 시 자동 생성) | 커밋하지 않는다 |
 | `Res/Text/text.csv` | 봇이 Slack에 보내는 문구 | 자유 |
 | `Res/Text/image.csv` | 이미지별 설명 (제미나이가 고르는 기준) | 자유 |
 | `Res/Emoji/` | 메시지와 함께 올리는 이미지 (파일 이름이 제미나이가 고르는 이름) | 자유 |

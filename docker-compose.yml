@@ -12,6 +12,7 @@ services:
       TZ: Asia/Seoul
     volumes:
       - ./Config:/app/Config
+      - ./Logs:/app/Logs
     ports:
       # 오른쪽은 config.json의 notify_port와 같아야 한다.
       - "8080:8080"
