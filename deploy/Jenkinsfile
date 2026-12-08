@@ -2,7 +2,7 @@
 pipeline {
     agent any
     environment {
-        SLACKBOT_URL = 'http://10.10.16.76:8080'
+        SLACKBOT_URL = 'http://<pi5-ip>:8080'
         PROJECT = 'Pi5-ControlServer'   // 알림 제목에 보이는 이름
     }
     stages {
