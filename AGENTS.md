@@ -18,13 +18,14 @@
 | `K-Drone/System/` | `KDefine.py`(프로그램 이름·버전, 공용 상수), `KEvent.py`(이벤트 클래스) | 자유 |
 | `K-Drone/Utils/` | 공용 유틸: `KLogger.py`(KLOG_* 로그 함수), `KPath.py`(프로젝트 경로), `KEmoji.py`(이미지 고르기), `KCsv.py`(CSV 읽기), `KText.py`(봇 문구) | 자유 |
 | `Dockerfile`, `docker-compose.yml` | Docker 실행 (`Config/`는 이미지에 넣지 않는다) | 자유 |
+| `Makefile` | 설치, 실행, 타입 검사, Docker 명령 모음 | 자유 |
 | `Config/` | `config.json` (없으면 실행 시 자동 생성), `channels.json` (커맨드로 저장), `home/` (Docker의 agy 로그인 정보) | 커밋하지 않는다 |
 | `Logs/` | 날짜별 로그 파일 (실행 시 자동 생성) | 커밋하지 않는다 |
 | `Res/Text/text.csv` | 봇이 Slack에 보내는 문구 | 자유 |
 | `Res/Text/image.csv` | 이미지별 설명 (제미나이가 고르는 기준) | 자유 |
 | `Res/Emoji/` | 메시지와 함께 올리는 이미지 (파일 이름이 제미나이가 고르는 이름) | 자유 |
 | `Res/Prompt/GEMINI.md` | 제미나이에게 주는 지시 (말투, 디시콘, 빌드 알림, 일일보고 규칙) | 자유 |
-| `deploy/` | Slack 앱 매니페스트, systemd 유닛 | 실제 토큰을 넣지 않는다 |
+| `deploy/` | Slack 앱 매니페스트, Jenkinsfile 예시, systemd 유닛 | 실제 토큰을 넣지 않는다 |
 
 - 모듈은 패키지 디렉터리(`__init__.py` 포함) 안에 둔다. 새 기능 묶음이 생기면 `K-Drone/` 아래에 패키지를 추가한다.
 - `slack`은 `slack_sdk`가 설치하는 패키지 이름과 겹치므로 패키지 이름으로 쓰지 않는다.
@@ -123,7 +124,7 @@ class KDrone:
 - 토큰(`slack_bot_token`, `slack_app_token`, `notify_token`)은 로그·응답·커밋에 남기지 않는다. 설정은 `Config/config.json`으로만 받는다.
 
 ## 검증 및 보고
-- 코드 변경 후 `cd K-Drone && mypy --strict KMain.py App Ci Command Net Manager System Utils`로 타입을 확인한다. (문서만 바꾼 경우 생략)
+- 코드 변경 후 `make check`로 타입을 확인한다. (문서만 바꾼 경우 생략)
 - HTTP 동작은 서버를 띄우고 `curl`로 `/health`, `/notify`(정상·인증 실패·잘못된 본문)를 확인한다.
 - 실제 Slack 워크스페이스 전송은 토큰 없이 확인할 수 없으므로, 실제 환경에서 확인해야 할 항목을 보고에 명시한다.
 - 사용자 변경을 보존하고, 완료 전에 diff를 확인해 작업 범위 밖 변경이 없는지 살핀다.

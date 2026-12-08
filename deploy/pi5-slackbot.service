@@ -1,3 +1,17 @@
+# Docker를 쓰지 않을 때만 쓴다. 홈 디렉터리를 막아 두어 제미나이 답장은 안 된다.
+# 설치 (저장소 폴더에서 실행):
+#   sudo mkdir -p /opt/pi5-slackbot
+#   sudo cp -r K-Drone Res requirements.txt /opt/pi5-slackbot/
+#   sudo python3 -m venv /opt/pi5-slackbot/.venv
+#   sudo /opt/pi5-slackbot/.venv/bin/pip install -r /opt/pi5-slackbot/requirements.txt
+#   sudo useradd --system --shell /usr/sbin/nologin pi5-slackbot
+#   sudo install -d -m 700 -o pi5-slackbot -g pi5-slackbot /opt/pi5-slackbot/Config /opt/pi5-slackbot/Logs
+#   sudo install -m 600 -o pi5-slackbot -g pi5-slackbot Config/config.json /opt/pi5-slackbot/Config/   # 값을 채운 파일
+#   sudo install -m 644 deploy/pi5-slackbot.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now pi5-slackbot
+#   journalctl -u pi5-slackbot -f
+
 [Unit]
 Description=Pi5 Slack CI/CD notification bot
 After=network-online.target

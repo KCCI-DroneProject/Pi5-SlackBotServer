@@ -5,8 +5,8 @@ services:
     container_name: pi5-slackbot
     # 죽거나 Pi가 재부팅돼도 다시 뜬다. (docker compose stop/down 으로 멈춘 경우는 제외)
     restart: unless-stopped
-    # Config/ 소유자와 같아야 설정 파일을 읽고 만들 수 있다. (id -u, id -g 로 확인)
-    user: "1005:1005"
+    # Config/ 소유자와 같아야 설정 파일을 읽고 만들 수 있다. make로 실행하면 지금 사용자로 맞춰진다.
+    user: "${BOT_UID:-1005}:${BOT_GID:-1005}"
     environment:
       # 일일보고 날짜와 로그 시각을 한국 시간으로 맞춘다.
       TZ: Asia/Seoul
