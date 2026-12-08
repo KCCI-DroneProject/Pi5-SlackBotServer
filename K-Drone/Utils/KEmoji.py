@@ -3,7 +3,7 @@ import random
 from pathlib import Path
 from typing import ClassVar
 
-from System.KDefine import EMOJI_EXTENSIONS, EMOJI_PATTERN
+from System.KDefine import EMOJI_CANDIDATE_COUNT, EMOJI_EXTENSIONS, EMOJI_PATTERN
 from Utils.KCsv import read_csv
 from Utils.KLogger import KLOG_ERROR
 from Utils.KPath import get_emoji_dir, get_image_path
@@ -29,10 +29,12 @@ class KEmoji:
     def get_random(cls) -> str:
         return random.choice(list(cls._get_paths()) or [""])
 
-    # 제미나이에게 보여줄 목록. image.csv에 없는 이미지도 이름만 보고 고를 수 있게 넣는다.
+    # 제미나이에게 보여줄 목록. 부를 때마다 무작위로 뽑는다. image.csv에 없는 이미지도 이름만 보고 고를 수 있게 넣는다.
     @classmethod
     def get_catalog(cls) -> str:
-        return "\n".join(f"- {name}: {cls._descriptions.get(name, '')}" for name in cls._get_paths())
+        names = list(cls._get_paths())
+        candidates = random.sample(names, min(EMOJI_CANDIDATE_COUNT, len(names)))
+        return "\n".join(f"- {name}: {cls._descriptions.get(name, '')}" for name in candidates)
 
     # 제미나이가 고른 이름으로 폴더 밖 파일을 올리지 못하게 목록에 있는 이름만 찾는다.
     @classmethod
