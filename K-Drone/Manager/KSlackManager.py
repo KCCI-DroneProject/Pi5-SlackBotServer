@@ -18,7 +18,7 @@ class KSlackManager(KSingleton):
         config = KDataManager.get_instance().config
 
         if not config.slack_default_channel:
-            KLOG_INFO("기본 채널이 없어 봇이 초대된 모든 채널로 보냅니다.")
+            KLOG_INFO("기본 채널이 없어 프로젝트를 추가한 채널로 보냅니다.")
 
         self.slack_client = KSlackClient(config.slack_bot_token, config.slack_default_channel)
 
@@ -45,8 +45,7 @@ class KSlackManager(KSingleton):
             self.slack_client.stop()
             self.slack_client = None
 
-    # 큐에 넣고 바로 반환한다. channel을 비우면 기본 채널, 기본 채널도 없으면 봇이 초대된 모든 채널로 보낸다.
-    # project를 넣으면 다른 프로젝트만 받기로 한 채널은 뺀다.
+    # 큐에 넣고 바로 반환한다. channel을 비우면 기본 채널, 기본 채널도 없으면 project를 추가한 채널로 보낸다.
     # emoji는 글 다음에 올릴 Res/Emoji 이미지 이름이다. text를 비우면 이미지만 보낸다.
     def send_message(self, text: str, channel: str = "", project: str = "", thread_ts: str = "", emoji: str = "") -> bool:
         # 종료 중에 다른 스레드가 deinit()을 불러도 안전하게 한 번만 읽는다.
@@ -56,18 +55,26 @@ class KSlackManager(KSingleton):
             KLOG_WARN("Slack 전송이 준비되지 않아 메시지를 버렸습니다.")
             return False
 
-        excluded_channels: frozenset[str] = frozenset()
-
-        if project:
-            excluded_channels = KDataManager.get_instance().get_excluded_channels(project)
-
+        project_channels = KDataManager.get_instance().get_project_channels(project)
         image_path = KEmoji.find(emoji)
 
         if emoji and image_path is None:
             KLOG_WARN("Res/Emoji에 없는 이미지라 뺐습니다: %s", emoji)
 
-        slack_client.enqueue(KSlackMessage(text, channel, excluded_channels, thread_ts, image_path))
+        slack_client.enqueue(KSlackMessage(text, channel, project_channels, thread_ts, image_path))
         return True
+
+    # send_message()에 같은 값을 넣으면 보낼 채널이 있는지 확인한다.
+    def has_target_channel(self, channel: str, project: str) -> bool:
+        data_manager = KDataManager.get_instance()
+
+        if channel:
+            return True
+
+        if data_manager.config.slack_default_channel:
+            return True
+
+        return bool(data_manager.get_project_channels(project))
 
     def send_reply(self, response_url: str, text: str) -> None:
         slack_client = self.slack_client

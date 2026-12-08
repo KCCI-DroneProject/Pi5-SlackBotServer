@@ -84,6 +84,11 @@ class KHttpRequestHandler(BaseHTTPRequestHandler):
             self._respond(HTTPStatus.BAD_REQUEST, str(error))
             return
 
+        if not KSlackManager.get_instance().has_target_channel(event.channel, event.project):
+            KLOG_WARN("프로젝트를 추가한 채널이 없어 알림을 보내지 않았습니다: %s", event.project)
+            self._respond(HTTPStatus.OK, "no channel for this project")
+            return
+
         text = format_ci_event(event)
 
         if not KSlackManager.get_instance().send_message(text, event.channel, event.project):

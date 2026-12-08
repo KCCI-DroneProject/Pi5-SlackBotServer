@@ -6,7 +6,7 @@ from Utils.KText import KText
 
 class KRemoveCommand(KICommand):
     name = "remove"
-    usage = "remove <프로젝트>"
+    parameter = "<프로젝트>"
     description = "HELP_REMOVE"
 
     def execute(self, context: KCommandContext) -> str:

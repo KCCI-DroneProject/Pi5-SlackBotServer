@@ -21,7 +21,7 @@ class KCiEvent:
     commit: str = ""
     url: str = ""  # 파이프라인·로그 링크 (http/https)
     message: str = ""  # 테스트 요약, 오류 내용 등
-    channel: str = ""  # 비우면 slack_default_channel 설정, 그것도 없으면 봇이 초대된 모든 채널
+    channel: str = ""  # 비우면 slack_default_channel 설정, 그것도 없으면 프로젝트를 추가한 채널
 
 
 def _read_string(data: dict[str, object], key: str, max_bytes: int) -> str:

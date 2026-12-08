@@ -26,8 +26,8 @@ from Utils.KLogger import KLOG_WARN, KLOG_ERROR
 @dataclass(frozen=True)
 class KSlackMessage:
     text: str  # Slack mrkdwn. 비우면 이미지만 보낸다.
-    channel: str = ""  # 비우면 기본 채널, 기본 채널도 없으면 봇이 초대된 모든 채널
-    excluded_channels: frozenset[str] = frozenset()  # 초대된 모든 채널로 보낼 때 뺄 채널
+    channel: str = ""  # 비우면 기본 채널, 기본 채널도 없으면 project_channels
+    project_channels: frozenset[str] = frozenset()  # 프로젝트를 추가한 채널. 봇이 초대된 채널에만 보낸다.
     thread_ts: str = ""  # 넣으면 그 스레드에 답장
     image_path: Path | None = None  # 글 다음에 올릴 이미지
 
@@ -104,7 +104,7 @@ class KSlackClient:
             return
 
         if not channel_ids:
-            KLOG_WARN("보낼 채널이 없습니다. 봇이 초대된 채널과 채널별 프로젝트를 확인하세요.")
+            KLOG_WARN("보낼 채널이 없습니다. 프로젝트를 추가한 채널에 봇이 초대됐는지 확인하세요.")
             return
 
         if message.text:
@@ -155,7 +155,7 @@ class KSlackClient:
         return [
             channel.channel_id
             for channel in self.fetch_channels()
-            if channel.channel_id not in message.excluded_channels
+            if channel.channel_id in message.project_channels
         ]
 
     # 커맨드를 쓴 사람에게만 보이는 답장. 봇이 초대되지 않은 채널에서도 된다.

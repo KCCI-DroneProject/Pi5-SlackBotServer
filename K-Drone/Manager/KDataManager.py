@@ -15,7 +15,7 @@ from Utils.KText import KText
 class KConfig:
     slack_bot_token: str = ""  # xoxb-...
     slack_app_token: str = ""  # xapp-... 비우면 Slack 이벤트를 받지 않는다.
-    slack_default_channel: str = ""  # 채널 ID. 비우면 봇이 초대된 모든 채널로 보낸다.
+    slack_default_channel: str = ""  # 채널 ID. 비우면 프로젝트를 추가한 채널로 보낸다.
     notify_token: str = ""  # CI가 Authorization: Bearer 로 보내는 공유 비밀
     notify_port: int = 8080
 
@@ -25,7 +25,7 @@ class KDataManager(KSingleton):
     def __init__(self) -> None:
         self._config: KConfig | None = None
         self._channels_lock = threading.Lock()
-        # 채널 ID → 받을 프로젝트 목록. 없는 채널은 모든 프로젝트를 받는다.
+        # 채널 ID → 받을 프로젝트 목록. 없는 채널은 알림을 받지 않는다.
         self._channel_projects: dict[str, list[str]] = {}
 
     @property
@@ -98,13 +98,13 @@ class KDataManager(KSingleton):
             self._save_channels(channel_projects)
             return True
 
-    # 프로젝트를 골라 받는 채널 중 이 프로젝트를 받지 않는 채널
-    def get_excluded_channels(self, project: str) -> frozenset[str]:
+    # 이 프로젝트를 추가한 채널
+    def get_project_channels(self, project: str) -> frozenset[str]:
         with self._channels_lock:
             return frozenset(
                 channel_id
                 for channel_id, projects in self._channel_projects.items()
-                if not self._has_project(projects, project)
+                if self._has_project(projects, project)
             )
 
     # 사람이 직접 입력하므로 대소문자는 구분하지 않는다.

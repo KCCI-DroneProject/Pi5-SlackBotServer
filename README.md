@@ -19,13 +19,13 @@ Jenkins (빌드 후) ──POST /notify──▶ Pi5-SlackBotServer ──chat.p
 6. 알림 받을 채널마다 `/invite @앱이름`으로 봇을 초대한다.
 
 ### 어느 채널로 보내나
-- `slack_default_channel`을 비우면 **봇이 초대된 모든 채널**(공개·비공개)로 보낸다. 채널을 추가·제외하려면 봇을 초대·내보내기만 하면 된다.
+- `slack_default_channel`을 비우면 **`/gem add`로 프로젝트를 추가한 채널**(공개·비공개)로 보낸다. 그 채널에 봇도 초대해야 한다.
 - 한 채널로만 보내려면 채널 이름 클릭 → 정보 맨 아래의 **채널 ID** (`C0...`)를 `slack_default_channel`에 넣는다.
 - 요청 본문에 `channel`을 넣으면 그 채널로만 보낸다.
 - 앱 권한(scope)을 바꾼 뒤에는 **Reinstall to Workspace**를 눌러야 반영된다. 초대된 채널 목록 조회에 `channels:read`, `groups:read`가 필요하다.
 
 ### 커맨드
-채널마다 받을 프로젝트를 정한다. 추가한 프로젝트가 없는 채널은 모든 알림을 받는다. 프로젝트 이름은 `/notify`의 `project`와 같아야 하고 대소문자는 구분하지 않는다.
+채널마다 받을 프로젝트를 정한다. 추가한 프로젝트의 알림만 오고, 추가한 프로젝트가 없는 채널에는 알림이 오지 않는다. 프로젝트 이름은 `/notify`의 `project`와 같아야 하고 대소문자는 구분하지 않는다.
 
 | 커맨드 | 설명 |
 | --- | --- |
@@ -103,7 +103,7 @@ python3 -m venv .venv
 | --- | --- | --- |
 | `slack_bot_token` | O | `xoxb-...` 봇 토큰 |
 | `slack_app_token` |  | `xapp-...` 앱 토큰. 비우면 Slack 이벤트를 받지 않는다 |
-| `slack_default_channel` |  | 채널 ID. 비우면 봇이 초대된 모든 채널 |
+| `slack_default_channel` |  | 채널 ID. 비우면 프로젝트를 추가한 채널 |
 | `notify_token` | O | CI가 보낼 공유 비밀 (16자 이상, `openssl rand -hex 32`) |
 | `notify_port` |  | 수신 포트(숫자), 기본 `8080` |
 
@@ -157,9 +157,9 @@ journalctl -u pi5-slackbot -f
 | `branch`, `commit` |  | 커밋은 앞 7자리만 표시 |
 | `url` |  | 파이프라인·로그 링크 (`http(s)://`) |
 | `message` |  | 테스트 요약, 오류 내용 등 (최대 3000바이트) |
-| `channel` |  | 채널 ID. 비우면 `slack_default_channel`, 그것도 비면 봇이 초대된 모든 채널 |
+| `channel` |  | 채널 ID. 비우면 `slack_default_channel`, 그것도 비면 프로젝트를 추가한 채널 |
 
-응답: `202` 접수(전송은 비동기) · `400` 본문 오류 · `401` 토큰 불일치 · `413` 본문 64KB 초과 · `503` 서버 종료 중.
+응답: `202` 접수(전송은 비동기) · `200` 프로젝트를 추가한 채널이 없어 보내지 않음 · `400` 본문 오류 · `401` 토큰 불일치 · `413` 본문 64KB 초과 · `503` 서버 종료 중.
 상태 확인: `GET /health` → `200 ok`.
 
 ### curl

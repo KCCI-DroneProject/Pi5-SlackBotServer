@@ -6,7 +6,6 @@ from Utils.KText import KText
 
 class KHelpCommand(KICommand):
     name = "help"
-    usage = "help"
     description = "HELP_HELP"
 
     def __init__(self, commands: Mapping[str, KICommand]):
