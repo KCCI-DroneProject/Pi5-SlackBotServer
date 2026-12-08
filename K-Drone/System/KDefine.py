@@ -1,3 +1,6 @@
+import json
+import re
+
 # 프로그램 정보
 APP_NAME = "Pi5-SlackBot"
 APP_VERSION = "0.1.0"
@@ -37,6 +40,11 @@ SLACK_RECONNECT_INTERVAL_SECONDS = 30
 # users.conversations 한 페이지 크기 (Slack 권장 최대 200)
 SLACK_CONVERSATION_PAGE_SIZE = 200
 
+# Res/Emoji에서 이미지로 볼 확장자
+EMOJI_EXTENSIONS = (".png", ".jpg", ".jpeg", ".gif", ".webp")
+# 제미나이가 답에 적은 이미지 이름. Res/Prompt/GEMINI.md에서 알려준 형식과 같아야 한다.
+EMOJI_PATTERN = re.compile(r"\[디시콘:([^\]\n]*)\]")
+
 # 제미나이 (agy 실행)
 GEMINI_MAX_QUEUE_SIZE = 10
 GEMINI_MAX_QUESTION_LENGTH = 4000
@@ -44,4 +52,12 @@ GEMINI_MAX_QUESTION_LENGTH = 4000
 GEMINI_MAX_ANSWER_LENGTH = 4000
 # 문서 작성처럼 도구를 여러 번 쓰는 작업까지 기다린다.
 GEMINI_TIMEOUT_SECONDS = 300
+# 알림에 붙일 이미지를 고르는 시간. 넘으면 무작위로 고른다.
+GEMINI_EMOJI_TIMEOUT_SECONDS = 60
 GEMINI_STOP_TIMEOUT_SECONDS = 5
+# 승인을 눌러줄 사람이 없으므로 파일, 명령, MCP 도구를 모두 자동 승인한다.
+GEMINI_ALLOW_TOOLS = ["--dangerously-skip-permissions"]
+# CI 알림처럼 외부에서 온 글이 섞인 질문은 도구를 못 쓰게 한다.
+GEMINI_DENY_TOOLS = ["--settings", json.dumps({
+    "permissions": {"allow": [], "deny": ["command(*)", "read_file(*)", "write_file(*)", "read_url(*)", "mcp(*)"]},
+})]

@@ -4,7 +4,7 @@ import signal
 import subprocess
 import threading
 
-from System.KDefine import GEMINI_TIMEOUT_SECONDS
+from System.KDefine import GEMINI_ALLOW_TOOLS, GEMINI_DENY_TOOLS, GEMINI_EMOJI_TIMEOUT_SECONDS, GEMINI_TIMEOUT_SECONDS
 from Utils.KPath import get_agy_path, get_gemini_work_path
 
 
@@ -22,12 +22,18 @@ class KGeminiClient:
 
     # 답이 올 때까지 기다린다. 한 번에 하나만 부른다.
     def ask(self, prompt: str) -> str:
-        process = self._start(prompt)
+        return self._ask(prompt, GEMINI_ALLOW_TOOLS, GEMINI_TIMEOUT_SECONDS)
+
+    def ask_emoji(self, prompt: str) -> str:
+        return self._ask(prompt, GEMINI_DENY_TOOLS, GEMINI_EMOJI_TIMEOUT_SECONDS)
+
+    def _ask(self, prompt: str, tool_options: list[str], timeout: int) -> str:
+        process = self._start(prompt, tool_options)
 
         try:
-            output, error_output = process.communicate(timeout=GEMINI_TIMEOUT_SECONDS)
+            output, error_output = process.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:
-            raise KGeminiError(f"{GEMINI_TIMEOUT_SECONDS}초 안에 답이 오지 않음") from None
+            raise KGeminiError(f"{timeout}초 안에 답이 오지 않음") from None
         finally:
             self._finish(process)
 
@@ -41,9 +47,8 @@ class KGeminiClient:
             if self.process is not None:
                 self._kill(self.process)
 
-    def _start(self, prompt: str) -> subprocess.Popen[str]:
-        # 승인을 눌러줄 사람이 없으므로 파일, 명령, MCP 도구를 모두 자동 승인한다.
-        command = [str(get_agy_path()), "--dangerously-skip-permissions", "--disable-slash-commands", "--output-format", "json", f"--print={prompt}"]
+    def _start(self, prompt: str, tool_options: list[str]) -> subprocess.Popen[str]:
+        command = [str(get_agy_path()), *tool_options, "--disable-slash-commands", "--output-format", "json", f"--print={prompt}"]
 
         with self.lock:
             if self.stopping:

@@ -18,6 +18,14 @@ def get_text_path() -> Path:
     return get_project_root() / "Res" / "Text" / "text.csv"
 
 
+def get_image_path() -> Path:
+    return get_project_root() / "Res" / "Text" / "image.csv"
+
+
+def get_emoji_dir() -> Path:
+    return get_project_root() / "Res" / "Emoji"
+
+
 def get_prompt_path() -> Path:
     return get_project_root() / "Res" / "Prompt" / "GEMINI.md"
 

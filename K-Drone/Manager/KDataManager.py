@@ -5,6 +5,7 @@ from dataclasses import asdict, dataclass
 
 from Manager.KSingleton import KSingleton
 from System.KDefine import MAX_PORT, MIN_NOTIFY_TOKEN_LENGTH
+from Utils.KEmoji import KEmoji
 from Utils.KLogger import KLOG_ERROR
 from Utils.KPath import get_channels_path, get_config_path
 from Utils.KText import KText
@@ -45,7 +46,20 @@ class KDataManager(KSingleton):
             return False
 
         self._config = self._parse_config(text)
-        return self._config is not None and self._load_channels() and KText.load()
+
+        if self._config is None:
+            return False
+
+        if not self._load_channels():
+            return False
+
+        if not KText.load():
+            return False
+
+        if not KEmoji.load():
+            return False
+
+        return True
 
     def deinit(self) -> None:
         self._config = None

@@ -11,7 +11,7 @@ Jenkins (빌드 후) ──POST /notify──▶ Pi5-SlackBotServer ──chat.p
 ## 1. Slack 앱 만들기
 
 1. https://api.slack.com/apps 에서 **Create New App → Paste a manifest**를 고르고 워크스페이스를 선택한다.
-2. [deploy/slack-app-manifest.json](deploy/slack-app-manifest.json) 내용을 붙여넣고 **Create**를 누른다. (봇 사용자와 `chat:write`, `channels:read`, `groups:read` 권한이 설정된다)
+2. [deploy/slack-app-manifest.json](deploy/slack-app-manifest.json) 내용을 붙여넣고 **Create**를 누른다. (봇 사용자와 `chat:write`, `channels:read`, `groups:read`, `files:write` 등의 권한이 설정된다)
    - 봇을 초대하지 않은 공개 채널에도 보내려면 `scopes.bot`에 `chat:write.public`도 추가한다.
 3. 왼쪽 **OAuth & Permissions → Install to Workspace**를 누르고 승인한다.
 4. 발급된 **Bot User OAuth Token** (`xoxb-...`)을 복사한다. → `slack_bot_token`
@@ -70,6 +70,17 @@ systemd 서비스는 홈 디렉터리를 쓸 수 없어 이 기능을 지원하�
 - 같은 `key`를 여러 줄 쓰면 그중 하나를 무작위로 보낸다.
 - `{project}`처럼 중괄호로 된 부분은 실제 값으로 바뀌므로 이름을 고치지 않는다. 줄바꿈은 `\n`으로 쓴다.
 - `*굵게*` 바로 뒤에 한글을 붙이면 서식이 적용되지 않을 수 있으니 띄어 쓴다.
+
+메시지에 붙는 이미지는 제미나이가 내용을 보고 고른다. 빌드 알림은 글을 먼저 보내고 이미지가 몇 초 뒤에 따라간다. 고르는 기준은 [Res/Prompt/GEMINI.md](Res/Prompt/GEMINI.md)에 있다.
+
+이미지를 추가하려면 [Res/Emoji](Res/Emoji)에 이미지(PNG, JPG, GIF, WebP)를 넣고 [Res/Text/image.csv](Res/Text/image.csv)에 한 줄 추가한다. 이미지 전송에는 `files:write` 권한이 필요하고, 없으면 글만 보낸다.
+
+| 열 | 내용 |
+| --- | --- |
+| `image` | 파일 이름에서 확장자를 뺀 것 |
+| `description` | 언제 쓰는지. 제미나이가 이걸 보고 고른다 |
+
+제미나이가 고를 수 없을 때(응답 실패, 일이 밀림, 고정 안내 문구)는 전체에서 무작위로 올린다.
 
 이벤트는 Socket Mode로 받으므로 공개 URL이나 포트 개방이 필요 없다. 이벤트 구독 목록과 커맨드는 매니페스트에 들어 있다.
 

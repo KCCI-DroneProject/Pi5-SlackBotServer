@@ -5,8 +5,10 @@ from urllib.parse import urlsplit
 
 from Ci.KCiEvent import KCiEventError, parse_ci_event
 from Ci.KCiFormatter import format_ci_event
+from Manager.KEventManager import KEventManager
 from Manager.KSlackManager import KSlackManager
 from System.KDefine import APP_NAME, HTTP_CLIENT_TIMEOUT_SECONDS, HTTP_MAX_BODY_BYTES
+from System.KEvent import KNotifyEvent
 from Utils.KLogger import KLOG_DEBUG, KLOG_INFO, KLOG_WARN
 
 
@@ -82,10 +84,13 @@ class KHttpRequestHandler(BaseHTTPRequestHandler):
             self._respond(HTTPStatus.BAD_REQUEST, str(error))
             return
 
-        if not KSlackManager.get_instance().send_message(format_ci_event(event), event.channel, event.project):
+        text = format_ci_event(event)
+
+        if not KSlackManager.get_instance().send_message(text, event.channel, event.project):
             self._respond(HTTPStatus.SERVICE_UNAVAILABLE, "shutting down")
             return
 
+        KEventManager.get_instance().emit(KNotifyEvent(text, event.channel, event.project))
         KLOG_INFO("알림 접수: [%s] %s %s", event.event_type, event.project, event.status)
         self._respond(HTTPStatus.ACCEPTED, "queued")
 

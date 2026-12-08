@@ -2,6 +2,7 @@ import csv
 import random
 from typing import ClassVar
 
+from Utils.KCsv import read_csv
 from Utils.KLogger import KLOG_ERROR
 from Utils.KPath import get_text_path
 
@@ -15,13 +16,11 @@ class KText:
         texts: dict[str, list[str]] = {}
 
         try:
-            # utf-8-sig: 엑셀에서 저장하면 파일 앞에 붙는 BOM을 무시한다.
-            with open(get_text_path(), encoding="utf-8-sig", newline="") as file:
-                for row in csv.DictReader(file):
-                    key, text = row.get("key"), row.get("text")
+            for row in read_csv(get_text_path()):
+                key, text = row.get("key"), row.get("text")
 
-                    if key and text:
-                        texts.setdefault(key, []).append(text.replace("\\n", "\n"))
+                if key and text:
+                    texts.setdefault(key, []).append(text.replace("\\n", "\n"))
         except (OSError, UnicodeDecodeError, csv.Error) as error:
             KLOG_ERROR("텍스트 파일 읽기 실패: %s", error)
             return False

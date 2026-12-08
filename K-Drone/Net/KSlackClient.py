@@ -2,9 +2,10 @@ import threading
 from collections import deque
 from dataclasses import dataclass
 from http import HTTPStatus
+from pathlib import Path
 
 from slack_sdk import WebClient
-from slack_sdk.errors import SlackApiError
+from slack_sdk.errors import SlackApiError, SlackClientError
 from slack_sdk.http_retry.builtin_handlers import (
     ConnectionErrorRetryHandler,
     RateLimitErrorRetryHandler,
@@ -24,10 +25,11 @@ from Utils.KLogger import KLOG_WARN, KLOG_ERROR
 
 @dataclass(frozen=True)
 class KSlackMessage:
-    text: str  # Slack mrkdwn
+    text: str  # Slack mrkdwn. 비우면 이미지만 보낸다.
     channel: str = ""  # 비우면 기본 채널, 기본 채널도 없으면 봇이 초대된 모든 채널
     excluded_channels: frozenset[str] = frozenset()  # 초대된 모든 채널로 보낼 때 뺄 채널
     thread_ts: str = ""  # 넣으면 그 스레드에 답장
+    image_path: Path | None = None  # 글 다음에 올릴 이미지
 
 
 @dataclass(frozen=True)
@@ -105,13 +107,43 @@ class KSlackClient:
             KLOG_WARN("보낼 채널이 없습니다. 봇이 초대된 채널과 채널별 프로젝트를 확인하세요.")
             return
 
+        if message.text:
+            channel_ids = self._post_text(message, channel_ids)
+
+        if message.image_path is not None and channel_ids:
+            self._upload_image(message.image_path, channel_ids, message.thread_ts)
+
+    # 보내는 데 성공한 채널을 반환한다.
+    def _post_text(self, message: KSlackMessage, channel_ids: list[str]) -> list[str]:
+        posted_channel_ids: list[str] = []
+
         # 한 채널이 실패해도 나머지 채널에는 보낸다.
         for channel_id in channel_ids:
             try:
                 self.web_client.chat_postMessage(channel=channel_id, text=message.text, thread_ts=message.thread_ts or None, unfurl_links=False)
+                posted_channel_ids.append(channel_id)
             except SlackApiError as error:
                 # not_in_channel: 봇을 채널에 초대해야 함, invalid_auth: 토큰 확인, channel_not_found: 채널 ID 확인
                 KLOG_ERROR("Slack API 오류 (%s): %s", channel_id, error.response.get("error"))
+
+        return posted_channel_ids
+
+    # 채널이 여러 개여도 Slack에 파일이 하나만 쌓이게 한 번 올려 함께 공유한다.
+    def _upload_image(self, image_path: Path, channel_ids: list[str], thread_ts: str) -> None:
+        try:
+            self.web_client.files_upload_v2(
+                file=str(image_path),
+                filename=image_path.name,
+                title=image_path.stem,
+                alt_txt=image_path.stem,
+                channels=channel_ids,
+                thread_ts=thread_ts or None,
+            )
+        except SlackApiError as error:
+            # missing_scope: files:write 권한 추가 후 앱 재설치 필요
+            KLOG_ERROR("Slack 이미지 전송 실패 (%s): %s", image_path.name, error.response.get("error"))
+        except (SlackClientError, OSError) as error:
+            KLOG_ERROR("Slack 이미지 전송 실패 (%s): %s", image_path.name, error)
 
     def _resolve_channels(self, message: KSlackMessage) -> list[str]:
         if message.channel:

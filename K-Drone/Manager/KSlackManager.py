@@ -4,6 +4,7 @@ from Manager.KSingleton import KSingleton
 from Net.KSlackClient import KSlackChannel, KSlackClient, KSlackMessage
 from Net.KSlackReceiver import KSlackReceiver
 from System.KEvent import KBotJoinedEvent, KBotLeftEvent, KMemberJoinedEvent, KMemberLeftEvent, KMentionEvent
+from Utils.KEmoji import KEmoji
 from Utils.KLogger import KLOG_INFO, KLOG_WARN
 
 
@@ -46,7 +47,8 @@ class KSlackManager(KSingleton):
 
     # 큐에 넣고 바로 반환한다. channel을 비우면 기본 채널, 기본 채널도 없으면 봇이 초대된 모든 채널로 보낸다.
     # project를 넣으면 다른 프로젝트만 받기로 한 채널은 뺀다.
-    def send_message(self, text: str, channel: str = "", project: str = "", thread_ts: str = "") -> bool:
+    # emoji는 글 다음에 올릴 Res/Emoji 이미지 이름이다. text를 비우면 이미지만 보낸다.
+    def send_message(self, text: str, channel: str = "", project: str = "", thread_ts: str = "", emoji: str = "") -> bool:
         # 종료 중에 다른 스레드가 deinit()을 불러도 안전하게 한 번만 읽는다.
         slack_client = self.slack_client
 
@@ -59,7 +61,12 @@ class KSlackManager(KSingleton):
         if project:
             excluded_channels = KDataManager.get_instance().get_excluded_channels(project)
 
-        slack_client.enqueue(KSlackMessage(text, channel, excluded_channels, thread_ts))
+        image_path = KEmoji.find(emoji)
+
+        if emoji and image_path is None:
+            KLOG_WARN("Res/Emoji에 없는 이미지라 뺐습니다: %s", emoji)
+
+        slack_client.enqueue(KSlackMessage(text, channel, excluded_channels, thread_ts, image_path))
         return True
 
     def send_reply(self, response_url: str, text: str) -> None:

@@ -16,11 +16,13 @@
 | `K-Drone/Net/` | HTTP 수신 서버(`KHttpServer`), Slack 전송(`KSlackClient`), Slack 이벤트 수신(`KSlackReceiver`), 제미나이 실행(`KGeminiClient`) | 자유 |
 | `K-Drone/Manager/` | 싱글턴 매니저: `KSingleton`(베이스), `KDataManager`(설정·채널별 프로젝트), `KCommandManager`(커맨드 등록·실행), `KEventManager`(이벤트 구독·발행), `KGeminiManager`(멘션에 제미나이로 답장), `KNetworkManager`(수신 서버), `KSlackManager`(Slack 채널·메시지 전송·이벤트 처리) | 자유 |
 | `K-Drone/System/` | `KDefine.py`(프로그램 이름·버전, 공용 상수), `KEvent.py`(이벤트 클래스) | 자유 |
-| `K-Drone/Utils/` | 공용 유틸: `KLogger.py`(KLOG_* 로그 함수), `KPath.py`(프로젝트 경로), `KText.py`(봇 문구) | 자유 |
+| `K-Drone/Utils/` | 공용 유틸: `KLogger.py`(KLOG_* 로그 함수), `KPath.py`(프로젝트 경로), `KEmoji.py`(이미지 고르기), `KCsv.py`(CSV 읽기), `KText.py`(봇 문구) | 자유 |
 | `Dockerfile`, `docker-compose.yml` | Docker 실행 (`Config/`는 이미지에 넣지 않는다) | 자유 |
 | `Config/` | `config.json` (없으면 실행 시 자동 생성), `channels.json` (커맨드로 저장), `home/` (Docker의 agy 로그인 정보) | 커밋하지 않는다 |
 | `Res/Text/text.csv` | 봇이 Slack에 보내는 문구 | 자유 |
-| `Res/Prompt/GEMINI.md` | 제미나이에게 주는 지시 (말투, 일일보고 규칙) | 자유 |
+| `Res/Text/image.csv` | 이미지별 설명 (제미나이가 고르는 기준) | 자유 |
+| `Res/Emoji/` | 메시지와 함께 올리는 이미지 (파일 이름이 제미나이가 고르는 이름) | 자유 |
+| `Res/Prompt/GEMINI.md` | 제미나이에게 주는 지시 (말투, 디시콘, 빌드 알림, 일일보고 규칙) | 자유 |
 | `deploy/` | Slack 앱 매니페스트, systemd 유닛 | 실제 토큰을 넣지 않는다 |
 
 - 모듈은 패키지 디렉터리(`__init__.py` 포함) 안에 둔다. 새 기능 묶음이 생기면 `K-Drone/` 아래에 패키지를 추가한다.
@@ -115,7 +117,7 @@ class KDrone:
 - 대기는 바쁜 루프 대신 `Condition.wait_for`, `Event.wait` 등을 쓴다.
 - 외부 입력(HTTP 요청)은 크기·시간 제한과 인증을 거친 뒤 처리한다. 수신 스레드가 Slack 전송 때문에 막히지 않게 큐로 분리한다.
 - Slack 메시지에 넣는 사용자 입력은 mrkdwn 이스케이프(`&`, `<`, `>`)를 거친다. (`<!channel>` 등 멘션 주입 방지)
-- `agy`는 파일·명령·MCP 도구를 모두 자동 승인해서 실행한다. (사용자 결정) 멘션할 수 있는 사람은 서버 계정 권한으로 무엇이든 시킬 수 있다.
+- 멘션에 답할 때 `agy`는 파일·명령·MCP 도구를 모두 자동 승인해서 실행한다. (사용자 결정) CI 알림의 이미지를 고를 때는 도구를 막는다. 멘션할 수 있는 사람은 서버 계정 권한으로 무엇이든 시킬 수 있다.
 - 백그라운드 스레드는 예상 못 한 예외로 죽지 않게 로그를 남기고 계속한다.
 - 토큰(`slack_bot_token`, `slack_app_token`, `notify_token`)은 로그·응답·커밋에 남기지 않는다. 설정은 `Config/config.json`으로만 받는다.
 

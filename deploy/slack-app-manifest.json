@@ -30,6 +30,7 @@
                 "app_mentions:read",
                 "pins:read",
                 "files:read",
+                "files:write",
                 "chat:write.public",
                 "pins:write"
             ]

@@ -11,7 +11,8 @@ from System.KDefine import (
     GEMINI_MAX_QUEUE_SIZE,
     GEMINI_STOP_TIMEOUT_SECONDS,
 )
-from System.KEvent import KMentionEvent
+from System.KEvent import KMentionEvent, KNotifyEvent
+from Utils.KEmoji import KEmoji
 from Utils.KLogger import KLOG_ERROR, KLOG_INFO
 from Utils.KPath import get_prompt_path
 from Utils.KText import KText
@@ -22,7 +23,7 @@ class KGeminiManager(KSingleton):
     def __init__(self) -> None:
         self.prompt = ""
         self.gemini_client = KGeminiClient()
-        self.queue: queue.Queue[KMentionEvent] = queue.Queue(GEMINI_MAX_QUEUE_SIZE)
+        self.queue: queue.Queue[KMentionEvent | KNotifyEvent] = queue.Queue(GEMINI_MAX_QUEUE_SIZE)
         self.stop_event = threading.Event()
         # daemon: 종료 대기 시간을 넘긴 답변이 프로세스 종료를 막지 않게 한다.
         self.worker = threading.Thread(target=self._run, name="gemini-worker", daemon=True)
@@ -36,6 +37,7 @@ class KGeminiManager(KSingleton):
 
         self.worker.start()
         KEventManager.get_instance().subscribe(KMentionEvent, self.on_mention)
+        KEventManager.get_instance().subscribe(KNotifyEvent, self.on_notify)
         return True
 
     def deinit(self) -> None:
@@ -48,17 +50,25 @@ class KGeminiManager(KSingleton):
     # 사용자가 채널에서 봇을 멘션함. 답에 몇 초씩 걸리므로 큐에 넣고 바로 반환한다.
     def on_mention(self, event: KMentionEvent) -> None:
         if not event.text:
-            self._reply(event, KText.get("GEMINI_EMPTY"))
+            self._reply_notice(event, "GEMINI_EMPTY")
             return
 
         if len(event.text) > GEMINI_MAX_QUESTION_LENGTH:
-            self._reply(event, KText.get("GEMINI_TOO_LONG", limit=GEMINI_MAX_QUESTION_LENGTH))
+            self._reply_notice(event, "GEMINI_TOO_LONG", limit=GEMINI_MAX_QUESTION_LENGTH)
             return
 
         try:
             self.queue.put_nowait(event)
         except queue.Full:
-            self._reply(event, KText.get("GEMINI_BUSY"))
+            self._reply_notice(event, "GEMINI_BUSY")
+
+    # CI 알림을 Slack에 보냄. 알림이 늦지 않게 글은 먼저 나갔고, 어울리는 이미지를 골라 뒤따라 보낸다.
+    def on_notify(self, event: KNotifyEvent) -> None:
+        # 밀려 있으면 이미지가 너무 늦고 멘션 답장도 늦어지므로 기다리지 않는다.
+        if self.queue.empty():
+            self.queue.put_nowait(event)
+        else:
+            self._send_emoji(event, KEmoji.get_random())
 
     def _run(self) -> None:
         while not self.stop_event.is_set():
@@ -69,23 +79,53 @@ class KGeminiManager(KSingleton):
                 continue
 
             try:
-                self._reply(event, self._answer(event.text))
+                if isinstance(event, KNotifyEvent):
+                    self._send_emoji(event, self._choose_emoji(event))
+                else:
+                    self._answer(event)
             except Exception:
-                KLOG_ERROR("제미나이 답장 실패", exc_info=True)
+                KLOG_ERROR("제미나이 작업 실패", exc_info=True)
 
-    def _answer(self, question: str) -> str:
+    def _answer(self, event: KMentionEvent) -> None:
         try:
-            answer = self.gemini_client.ask(f"{self.prompt}\n## 동료가 보낸 메시지\n{question}")
+            answer = self.gemini_client.ask(f"{self.prompt}\n## 디시콘 목록\n{KEmoji.get_catalog()}\n\n## 동료가 보낸 메시지\n{event.text}")
         except KGeminiError as error:
             KLOG_ERROR("제미나이 응답 실패: %s", error)
-            return KText.get("GEMINI_FAILED")
+            self._reply_notice(event, "GEMINI_FAILED")
+            return
 
         KLOG_INFO("제미나이 응답: %d자", len(answer))
+
+        emoji = KEmoji.parse_name(answer)
+        # 이미지 이름만 답하면 보낼 글이 없으므로 이름을 글로 쓴다.
+        answer = KEmoji.remove_tag(answer) or emoji
 
         if len(answer) > GEMINI_MAX_ANSWER_LENGTH:
             answer = f"{answer[:GEMINI_MAX_ANSWER_LENGTH]}…"
 
-        return KText.get("GEMINI_ANSWER", answer=answer)
+        self._reply(event, KText.get("GEMINI_ANSWER", answer=answer), emoji)
 
-    def _reply(self, event: KMentionEvent, text: str) -> None:
-        KSlackManager.get_instance().send_message(text, channel=event.channel_id, thread_ts=event.thread_ts)
+    def _choose_emoji(self, event: KNotifyEvent) -> str:
+        try:
+            answer = self.gemini_client.ask_emoji(f"{self.prompt}\n## 디시콘 목록\n{KEmoji.get_catalog()}\n\n## 빌드 알림\n{event.text}")
+        except KGeminiError as error:
+            KLOG_ERROR("제미나이 이미지 선택 실패: %s", error)
+            return KEmoji.get_random()
+
+        emoji = KEmoji.parse_name(answer)
+
+        if KEmoji.find(emoji) is None:
+            return KEmoji.get_random()
+
+        return emoji
+
+    def _send_emoji(self, event: KNotifyEvent, emoji: str) -> None:
+        if emoji:
+            KSlackManager.get_instance().send_message("", event.channel, event.project, emoji=emoji)
+
+    # 제미나이 없이 text.csv의 문구와 무작위 이미지로 답한다.
+    def _reply_notice(self, event: KMentionEvent, key: str, **values: object) -> None:
+        self._reply(event, KText.get(key, **values), KEmoji.get_random())
+
+    def _reply(self, event: KMentionEvent, text: str, emoji: str) -> None:
+        KSlackManager.get_instance().send_message(text, channel=event.channel_id, thread_ts=event.thread_ts, emoji=emoji)
