@@ -42,9 +42,7 @@ class KCommandManager(KSingleton):
         command = self.commands.get(name)
 
         if command is None:
-            return KText.get(
-                "COMMAND_UNKNOWN", name=name, command=SLACK_COMMAND
-            )
+            return KText.get("COMMAND_UNKNOWN", name=name, command=SLACK_COMMAND)
 
         KLOG_INFO("커맨드 실행: %s (사용자 %s, 채널 %s)", name, context.user_id, context.channel_id)
 
