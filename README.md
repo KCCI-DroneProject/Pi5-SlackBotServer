@@ -37,7 +37,9 @@ Jenkins (빌드 후) ──POST /notify──▶ Pi5-SlackBotServer ──chat.p
 `slack_default_channel`이나 요청의 `channel`로 채널을 지정하면 이 설정은 적용되지 않는다.
 
 ### 멘션으로 질문하기
-채널에서 `@젬쨩 질문`을 보내면 제미나이가 스레드에 답한다. 구글 계정으로 로그인된 Antigravity CLI(`agy`)를 실행하므로 API 키가 필요 없다. `agy`의 파일 접근과 명령 실행은 막아 둔다.
+채널에서 `@젬쨩 질문`을 보내면 제미나이가 스레드에 답한다. 구글 계정으로 로그인된 Antigravity CLI(`agy`)를 실행하므로 API 키가 필요 없다. 만든 파일은 `~/gemini-work`에 남는다. (Docker는 `Config/home/gemini-work`)
+
+**주의:** `agy`가 파일 읽기·쓰기, 명령 실행, MCP 도구를 승인 없이 쓴다. 봇을 멘션할 수 있는 사람은 서버 계정 권한으로 무엇이든 시킬 수 있으니 믿는 사람만 있는 채널에 초대한다.
 
 ```bash
 # 로컬 실행: 설치한 뒤 agy를 한 번 실행해 로그인

@@ -113,7 +113,7 @@ class KDrone:
 - 대기는 바쁜 루프 대신 `Condition.wait_for`, `Event.wait` 등을 쓴다.
 - 외부 입력(HTTP 요청)은 크기·시간 제한과 인증을 거친 뒤 처리한다. 수신 스레드가 Slack 전송 때문에 막히지 않게 큐로 분리한다.
 - Slack 메시지에 넣는 사용자 입력은 mrkdwn 이스케이프(`&`, `<`, `>`)를 거친다. (`<!channel>` 등 멘션 주입 방지)
-- `agy`는 파일 접근과 명령 실행을 막은 설정(`AGY_SETTINGS`)으로만 실행한다.
+- `agy`는 파일·명령·MCP 도구를 모두 자동 승인해서 실행한다. (사용자 결정) 멘션할 수 있는 사람은 서버 계정 권한으로 무엇이든 시킬 수 있다.
 - 백그라운드 스레드는 예상 못 한 예외로 죽지 않게 로그를 남기고 계속한다.
 - 토큰(`slack_bot_token`, `slack_app_token`, `notify_token`)은 로그·응답·커밋에 남기지 않는다. 설정은 `Config/config.json`으로만 받는다.
 
