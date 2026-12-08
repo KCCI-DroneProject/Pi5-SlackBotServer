@@ -10,7 +10,8 @@
 | 경로 | 내용 | 수정 |
 | --- | --- | --- |
 | `K-Drone/KMain.py` | 진입점 | 자유 |
-| `K-Drone/App/` | 앱 시작·실행·종료(`KApp`), CI 이벤트 검증(`KCiEvent`), 메시지 만들기(`KCiFormatter`) | 자유 |
+| `K-Drone/App/` | 앱 시작·실행·종료(`KApp`) | 자유 |
+| `K-Drone/Ci/` | CI 이벤트 검증(`KCiEvent`), 메시지 만들기(`KCiFormatter`) | 자유 |
 | `K-Drone/Command/` | Slack 커맨드: `KICommand`(인터페이스), 커맨드마다 파일 하나 | 자유 |
 | `K-Drone/Net/` | HTTP 수신 서버(`KHttpServer`), Slack 전송(`KSlackClient`), Slack 이벤트 수신(`KSlackReceiver`), 제미나이 실행(`KGeminiClient`) | 자유 |
 | `K-Drone/Manager/` | 싱글턴 매니저: `KSingleton`(베이스), `KDataManager`(설정·채널별 프로젝트), `KCommandManager`(커맨드 등록·실행), `KEventManager`(이벤트 구독·발행), `KGeminiManager`(멘션에 제미나이로 답장), `KNetworkManager`(수신 서버), `KSlackManager`(Slack 채널·메시지 전송·이벤트 처리) | 자유 |
@@ -119,7 +120,7 @@ class KDrone:
 - 토큰(`slack_bot_token`, `slack_app_token`, `notify_token`)은 로그·응답·커밋에 남기지 않는다. 설정은 `Config/config.json`으로만 받는다.
 
 ## 검증 및 보고
-- 코드 변경 후 `cd K-Drone && mypy --strict KMain.py App Command Net Manager System Utils`로 타입을 확인한다. (문서만 바꾼 경우 생략)
+- 코드 변경 후 `cd K-Drone && mypy --strict KMain.py App Ci Command Net Manager System Utils`로 타입을 확인한다. (문서만 바꾼 경우 생략)
 - HTTP 동작은 서버를 띄우고 `curl`로 `/health`, `/notify`(정상·인증 실패·잘못된 본문)를 확인한다.
 - 실제 Slack 워크스페이스 전송은 토큰 없이 확인할 수 없으므로, 실제 환경에서 확인해야 할 항목을 보고에 명시한다.
 - 사용자 변경을 보존하고, 완료 전에 diff를 확인해 작업 범위 밖 변경이 없는지 살핀다.

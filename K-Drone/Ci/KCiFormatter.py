@@ -1,4 +1,4 @@
-from App.KCiEvent import KCiEvent
+from Ci.KCiEvent import KCiEvent
 from Utils.KText import KText
 
 SHORT_COMMIT_LENGTH = 7
