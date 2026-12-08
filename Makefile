@@ -2,8 +2,9 @@
 .PHONY: help install run check up down restart logs status login confluence
 
 # 컨테이너가 Config/와 Logs/에 쓸 수 있게 지금 사용자로 실행한다. (docker-compose.yml의 user)
-export BOT_UID := $(shell id -u)
-export BOT_GID := $(shell id -g)
+# sudo make로 실행해도 root가 아니라 sudo를 부른 사용자로 맞춘다.
+export BOT_UID := $(or $(SUDO_UID),$(shell id -u))
+export BOT_GID := $(or $(SUDO_GID),$(shell id -g))
 
 help: ## 명령 목록
 	@grep -E '^[a-z]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'

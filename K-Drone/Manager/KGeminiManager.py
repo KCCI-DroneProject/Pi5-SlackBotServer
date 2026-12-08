@@ -1,7 +1,6 @@
 import queue
 import threading
 
-from Manager.KDataManager import KDataManager
 from Manager.KEventManager import KEventManager
 from Manager.KSingleton import KSingleton
 from Manager.KSlackManager import KSlackManager
@@ -88,10 +87,8 @@ class KGeminiManager(KSingleton):
                 KLOG_ERROR("제미나이 작업 실패", exc_info=True)
 
     def _answer(self, event: KMentionEvent) -> None:
-        projects = ", ".join(KDataManager.get_instance().get_channel_projects(event.channel_id)) or "없음"
-
         try:
-            answer = self.gemini_client.ask(f"{self.prompt}\n## 디시콘 목록\n{KEmoji.get_catalog()}\n\n## 이 채널의 프로젝트\n{projects}\n\n## 동료가 보낸 메시지\n{event.text}")
+            answer = self.gemini_client.ask(f"{self.prompt}\n## 디시콘 목록\n{KEmoji.get_catalog()}\n\n## 동료가 보낸 메시지\n{event.text}")
         except KGeminiError as error:
             KLOG_ERROR("제미나이 응답 실패: %s", error)
             self._reply_notice(event, "GEMINI_FAILED")
@@ -124,7 +121,7 @@ class KGeminiManager(KSingleton):
 
     def _send_emoji(self, event: KNotifyEvent, emoji: str) -> None:
         if emoji:
-            KSlackManager.get_instance().send_message("", event.channel, event.project, emoji=emoji)
+            KSlackManager.get_instance().send_message("", event.channel, emoji=emoji)
 
     # 제미나이 없이 text.csv의 문구와 무작위 이미지로 답한다.
     def _reply_notice(self, event: KMentionEvent, key: str, **values: object) -> None:

@@ -102,7 +102,7 @@ class KSlackClient:
             return
 
         if not channel_ids:
-            KLOG_WARN("보낼 채널이 없습니다. 프로젝트를 추가한 채널에 봇이 초대됐는지 확인하세요.")
+            KLOG_WARN("보낼 채널이 없습니다. 추가한 채널에 봇이 초대됐는지 확인하세요.")
             return
 
         if message.text:

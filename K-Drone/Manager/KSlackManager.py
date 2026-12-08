@@ -18,7 +18,7 @@ class KSlackManager(KSingleton):
         config = KDataManager.get_instance().config
 
         if not config.slack_default_channel:
-            KLOG_INFO("기본 채널이 없어 프로젝트를 추가한 채널로 보냅니다.")
+            KLOG_INFO("기본 채널이 없어 추가한 채널로 보냅니다.")
 
         self.slack_client = KSlackClient(config.slack_bot_token)
 
@@ -47,7 +47,7 @@ class KSlackManager(KSingleton):
 
     # 큐에 넣고 바로 반환한다. 보낼 채널은 get_target()으로 정한다.
     # emoji는 글 다음에 올릴 Res/Emoji 이미지 이름이다. text를 비우면 이미지만 보낸다.
-    def send_message(self, text: str, channel: str = "", project: str = "", thread_ts: str = "", emoji: str = "") -> bool:
+    def send_message(self, text: str, channel: str = "", thread_ts: str = "", emoji: str = "") -> bool:
         # 종료 중에 다른 스레드가 deinit()을 불러도 안전하게 한 번만 읽는다.
         slack_client = self.slack_client
 
@@ -60,18 +60,18 @@ class KSlackManager(KSingleton):
         if emoji and image_path is None:
             KLOG_WARN("Res/Emoji에 없는 이미지라 뺐습니다: %s", emoji)
 
-        slack_client.enqueue(KSlackMessage(text, self.get_target(channel, project), thread_ts, image_path))
+        slack_client.enqueue(KSlackMessage(text, self.get_target(channel), thread_ts, image_path))
         return True
 
-    # 메시지를 보낼 채널. channel → 기본 채널 → project를 추가한 채널 순서로 정한다.
-    def get_target(self, channel: str, project: str) -> KSlackTarget:
+    # 메시지를 보낼 채널. channel → 기본 채널 → /gem add로 추가한 채널 순서로 정한다.
+    def get_target(self, channel: str) -> KSlackTarget:
         data_manager = KDataManager.get_instance()
         fixed_channel = channel or data_manager.config.slack_default_channel
 
         if fixed_channel:
             return KSlackTarget(frozenset({fixed_channel}))
 
-        return KSlackTarget(data_manager.get_project_channels(project), invited_only=True)
+        return KSlackTarget(data_manager.get_channels(), invited_only=True)
 
     def send_reply(self, response_url: str, text: str) -> None:
         slack_client = self.slack_client

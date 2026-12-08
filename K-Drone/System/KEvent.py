@@ -46,7 +46,6 @@ class KMentionEvent(KEvent):
 class KNotifyEvent(KEvent):
     text: str  # Slack에 보낸 글
     channel: str
-    project: str
 
 
 # 사용자가 Slack에서 커맨드를 입력함

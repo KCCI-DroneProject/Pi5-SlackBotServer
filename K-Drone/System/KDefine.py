@@ -18,9 +18,6 @@ CI_MAX_FIELD_BYTES = 200
 CI_MAX_URL_BYTES = 2000
 CI_MAX_MESSAGE_BYTES = 5000
 
-# 채널별 프로젝트
-MAX_CHANNEL_PROJECTS = 50
-
 # HTTP 수신
 # 모든 네트워크에서 받는다. 127.0.0.1로 열면 다른 기기·Docker 포트 연결로 접속할 수 없다.
 HTTP_LISTEN_HOST = "0.0.0.0"

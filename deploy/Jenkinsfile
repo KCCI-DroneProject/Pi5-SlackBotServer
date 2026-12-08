@@ -3,7 +3,7 @@ pipeline {
     agent any
     environment {
         SLACKBOT_URL = 'http://<pi5-ip>:8080'
-        PROJECT = 'Pi5-ControlServer'   // /gem add로 추가한 이름
+        PROJECT = 'Pi5-ControlServer'   // 알림 제목에 보이는 이름
     }
     stages {
         stage('Build') {

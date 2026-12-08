@@ -79,18 +79,18 @@ class KHttpRequestHandler(BaseHTTPRequestHandler):
             self._respond(HTTPStatus.BAD_REQUEST, str(error))
             return
 
-        if not KSlackManager.get_instance().get_target(event.channel, event.project).channel_ids:
-            KLOG_WARN("프로젝트를 추가한 채널이 없어 알림을 보내지 않았습니다: %s", event.project)
-            self._respond(HTTPStatus.OK, "no channel for this project")
+        if not KSlackManager.get_instance().get_target(event.channel).channel_ids:
+            KLOG_WARN("추가한 채널이 없어 알림을 보내지 않았습니다: %s", event.project)
+            self._respond(HTTPStatus.OK, "no channel added")
             return
 
         text = format_ci_event(event)
 
-        if not KSlackManager.get_instance().send_message(text, event.channel, event.project):
+        if not KSlackManager.get_instance().send_message(text, event.channel):
             self._respond(HTTPStatus.SERVICE_UNAVAILABLE, "shutting down")
             return
 
-        KEventManager.get_instance().emit(KNotifyEvent(text, event.channel, event.project))
+        KEventManager.get_instance().emit(KNotifyEvent(text, event.channel))
         KLOG_INFO("알림 접수: [%s] %s %s", event.event_type, event.project, event.status)
         self._respond(HTTPStatus.ACCEPTED, "queued")
 

@@ -14,13 +14,13 @@ class KCiEventError(ValueError):
 @dataclass(frozen=True)
 class KCiEvent:
     event_type: str  # 필수 (JSON 키: type): build | test | deploy | error
-    project: str  # 필수
+    project: str  # 필수. 알림 제목에 보인다.
     status: str = ""  # success | failure | started | cancelled 등 (아이콘 선택에 사용)
     branch: str = ""
     commit: str = ""
     url: str = ""  # 파이프라인·로그 링크 (http/https)
     message: str = ""  # 테스트 요약, 오류 내용 등
-    channel: str = ""  # 비우면 slack_default_channel 설정, 그것도 없으면 프로젝트를 추가한 채널
+    channel: str = ""  # 비우면 slack_default_channel 설정, 그것도 없으면 /gem add로 추가한 채널
 
 
 def _read_string(data: dict[str, object], key: str, max_bytes: int) -> str:

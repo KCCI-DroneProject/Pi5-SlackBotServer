@@ -9,11 +9,11 @@ class KListCommand(KICommand):
     description = "HELP_LIST"
 
     def execute(self, context: KCommandContext) -> str:
-        projects = KDataManager.get_instance().get_channel_projects(context.channel_id)
+        channels = KDataManager.get_instance().get_channels()
 
-        if not projects:
+        if not channels:
             return KText.get("LIST_EMPTY", command=SLACK_COMMAND)
 
         lines = [KText.get("LIST_HEADER")]
-        lines.extend(KText.get("LIST_ITEM", project=project) for project in projects)
+        lines.extend(KText.get("LIST_ITEM", channel=channel_id) for channel_id in sorted(channels))
         return "\n".join(lines)

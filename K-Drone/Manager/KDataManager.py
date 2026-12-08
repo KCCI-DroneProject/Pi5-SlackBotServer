@@ -15,7 +15,7 @@ from Utils.KText import KText
 class KConfig:
     slack_bot_token: str = ""  # xoxb-...
     slack_app_token: str = ""  # xapp-... 비우면 Slack 이벤트를 받지 않는다.
-    slack_default_channel: str = ""  # 채널 ID. 비우면 프로젝트를 추가한 채널로 보낸다.
+    slack_default_channel: str = ""  # 채널 ID. 비우면 /gem add로 추가한 채널로 보낸다.
     notify_token: str = ""  # CI가 Authorization: Bearer 로 보내는 공유 비밀
     notify_port: int = 8080
 
@@ -25,8 +25,7 @@ class KDataManager(KSingleton):
     def __init__(self) -> None:
         self._config: KConfig | None = None
         self._channels_lock = threading.Lock()
-        # 채널 ID → 받을 프로젝트 목록. 없는 채널은 알림을 받지 않는다.
-        self._channel_projects: dict[str, list[str]] = {}
+        self._channels: frozenset[str] = frozenset()
 
     @property
     def config(self) -> KConfig:
@@ -64,87 +63,64 @@ class KDataManager(KSingleton):
     def deinit(self) -> None:
         self._config = None
 
-    def get_channel_projects(self, channel_id: str) -> list[str]:
+    # 알림을 받는 채널 ID
+    def get_channels(self) -> frozenset[str]:
         with self._channels_lock:
-            return list(self._channel_projects.get(channel_id, []))
+            return self._channels
 
     # 이미 있으면 False. 저장에 실패하면 OSError가 나고 목록은 바뀌지 않는다.
-    def add_channel_project(self, channel_id: str, project: str) -> bool:
+    def add_channel(self, channel_id: str) -> bool:
         with self._channels_lock:
-            projects = self._channel_projects.get(channel_id, [])
-
-            if self._has_project(projects, project):
+            if channel_id in self._channels:
                 return False
 
-            self._save_channels(self._channel_projects | {channel_id: [*projects, project]})
+            self._save_channels(self._channels | {channel_id})
             return True
 
     # 없으면 False. 저장에 실패하면 OSError가 나고 목록은 바뀌지 않는다.
-    def remove_channel_project(self, channel_id: str, project: str) -> bool:
+    def remove_channel(self, channel_id: str) -> bool:
         with self._channels_lock:
-            projects = self._channel_projects.get(channel_id, [])
-
-            if not self._has_project(projects, project):
+            if channel_id not in self._channels:
                 return False
 
-            channel_projects = dict(self._channel_projects)
-            remaining = [item for item in projects if item.casefold() != project.casefold()]
-
-            if remaining:
-                channel_projects[channel_id] = remaining
-            else:
-                del channel_projects[channel_id]
-
-            self._save_channels(channel_projects)
+            self._save_channels(self._channels - {channel_id})
             return True
-
-    # 이 프로젝트를 추가한 채널
-    def get_project_channels(self, project: str) -> frozenset[str]:
-        with self._channels_lock:
-            return frozenset(
-                channel_id
-                for channel_id, projects in self._channel_projects.items()
-                if self._has_project(projects, project)
-            )
-
-    # 사람이 직접 입력하므로 대소문자는 구분하지 않는다.
-    def _has_project(self, projects: list[str], project: str) -> bool:
-        return project.casefold() in (item.casefold() for item in projects)
 
     def _load_channels(self) -> bool:
         try:
             data = json.loads(get_channels_path().read_text(encoding="utf-8"))
         except FileNotFoundError:
-            data = {}
+            data = []
         except (OSError, ValueError, RecursionError) as error:
             # 빈 목록으로 시작하면 다음 저장 때 기존 내용이 지워지므로 멈춘다.
             KLOG_ERROR("채널 파일 읽기 실패: %s", error)
             return False
 
-        if not isinstance(data, dict) or not all(
-            isinstance(projects, list) and projects and all(isinstance(project, str) for project in projects)
-            for projects in data.values()
-        ):
+        # 예전 형식({채널 ID: 프로젝트 목록})이면 채널 ID만 쓴다.
+        if isinstance(data, dict):
+            data = list(data)
+
+        if not isinstance(data, list) or not all(isinstance(channel_id, str) for channel_id in data):
             KLOG_ERROR("채널 파일 형식이 올바르지 않습니다: %s", get_channels_path())
             return False
 
         with self._channels_lock:
-            self._channel_projects = data
+            self._channels = frozenset(data)
 
         return True
 
     # _channels_lock을 잡은 상태에서 부른다.
-    def _save_channels(self, channel_projects: dict[str, list[str]]) -> None:
+    def _save_channels(self, channels: frozenset[str]) -> None:
         # 쓰는 도중에 꺼져도 기존 파일이 깨지지 않게 임시 파일에 쓴 뒤 바꾼다.
         channels_path = get_channels_path()
         temporary_path = channels_path.with_suffix(".tmp")
         with open(temporary_path, "w", encoding="utf-8") as file:
-            json.dump(channel_projects, file, indent=4, ensure_ascii=False)
+            json.dump(sorted(channels), file, indent=4)
             file.write("\n")
             file.flush()
             os.fsync(file.fileno())
         os.replace(temporary_path, channels_path)
-        self._channel_projects = channel_projects
+        self._channels = channels
 
     @staticmethod
     def _create_config_file() -> None:
