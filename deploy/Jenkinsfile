@@ -20,8 +20,8 @@ pipeline {
                 withCredentials([string(credentialsId: 'slackbot-notify-token', variable: 'NOTIFY_TOKEN')]) {
                     sh '''
                         jq -n --arg status "$BUILD_STATUS" --arg project "$PROJECT" --arg branch "${GIT_BRANCH:-}" \
-                              --arg commit "${GIT_COMMIT:-}" --arg url "$BUILD_URL" \
-                              '{type:"build", status:($status|ascii_downcase), project:$project, branch:$branch, commit:$commit, url:$url}' |
+                              --arg commit "${GIT_COMMIT:-}" --arg repo "${GIT_URL:-}" --arg url "$BUILD_URL" \
+                              '{type:"build", status:($status|ascii_downcase), project:$project, branch:$branch, commit:$commit, repo:$repo, url:$url}' |
                         curl -fsS -X POST "$SLACKBOT_URL/notify" \
                              -H "Authorization: Bearer $NOTIFY_TOKEN" \
                              -H "Content-Type: application/json" \
