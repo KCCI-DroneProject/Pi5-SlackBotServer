@@ -39,6 +39,7 @@
     "settings": {
         "event_subscriptions": {
             "bot_events": [
+                "app_mention",
                 "channel_left",
                 "group_left",
                 "member_joined_channel",

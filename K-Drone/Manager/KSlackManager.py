@@ -3,7 +3,7 @@ from Manager.KEventManager import KEventManager
 from Manager.KSingleton import KSingleton
 from Net.KSlackClient import KSlackChannel, KSlackClient, KSlackMessage
 from Net.KSlackReceiver import KSlackReceiver
-from System.KEvent import KBotJoinedEvent, KBotLeftEvent, KMemberJoinedEvent, KMemberLeftEvent
+from System.KEvent import KBotJoinedEvent, KBotLeftEvent, KMemberJoinedEvent, KMemberLeftEvent, KMentionEvent
 from Utils.KLogger import KLOG_INFO, KLOG_WARN
 
 
@@ -26,6 +26,7 @@ class KSlackManager(KSingleton):
         event_manager.subscribe(KBotLeftEvent, self.on_bot_left)
         event_manager.subscribe(KMemberJoinedEvent, self.on_member_joined)
         event_manager.subscribe(KMemberLeftEvent, self.on_member_left)
+        event_manager.subscribe(KMentionEvent, self.on_mention)
 
         if config.slack_app_token:
             self.slack_receiver = KSlackReceiver(config.slack_app_token)
@@ -94,3 +95,7 @@ class KSlackManager(KSingleton):
     # 봇이 있는 채널에서 멤버가 나감
     def on_member_left(self, event: KMemberLeftEvent) -> None:
         KLOG_INFO("채널 퇴장: %s (%s)", event.user_id, event.channel_id)
+
+    # 사용자가 채널에서 봇을 멘션함
+    def on_mention(self, event: KMentionEvent) -> None:
+        KLOG_INFO("멘션: %s (%s), %d자", event.user_id, event.channel_id, len(event.text))

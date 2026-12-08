@@ -32,6 +32,15 @@ class KMemberLeftEvent(KEvent):
     user_id: str
 
 
+# 사용자가 채널에서 봇을 멘션함
+@dataclass(frozen=True)
+class KMentionEvent(KEvent):
+    channel_id: str
+    user_id: str
+    text: str  # 봇 멘션을 뺀 글자
+    thread_ts: str  # 답장을 달 스레드
+
+
 # 사용자가 Slack에서 커맨드를 입력함
 @dataclass(frozen=True)
 class KCommandEvent(KEvent):

@@ -9,7 +9,7 @@ from slack_sdk.socket_mode.response import SocketModeResponse
 
 from Manager.KEventManager import KEventManager
 from System.KDefine import SLACK_RECONNECT_INTERVAL_SECONDS, SLACK_REQUEST_TIMEOUT_SECONDS
-from System.KEvent import KBotJoinedEvent, KBotLeftEvent, KCommandEvent, KMemberJoinedEvent, KMemberLeftEvent
+from System.KEvent import KBotJoinedEvent, KBotLeftEvent, KCommandEvent, KMemberJoinedEvent, KMemberLeftEvent, KMentionEvent
 from Utils.KLogger import KLOG_INFO, KLOG_ERROR
 
 
@@ -95,3 +95,9 @@ class KSlackReceiver:
 
             case "channel_left" | "group_left":
                 event_manager.emit(KBotLeftEvent(channel_id))
+
+            case "app_mention":
+                text = event.get("text", "").replace(f"<@{bot_user_id}>", "").strip()
+                # 스레드 밖에서 부르면 thread_ts가 없으므로 그 메시지에 새 스레드를 단다.
+                thread_ts = event.get("thread_ts") or event.get("ts", "")
+                event_manager.emit(KMentionEvent(channel_id, user_id, text, thread_ts))
