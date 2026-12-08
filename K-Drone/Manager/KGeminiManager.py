@@ -13,12 +13,14 @@ from System.KDefine import (
 )
 from System.KEvent import KMentionEvent
 from Utils.KLogger import KLOG_ERROR, KLOG_INFO
+from Utils.KPath import get_prompt_path
 from Utils.KText import KText
 
 
 class KGeminiManager(KSingleton):
 
     def __init__(self) -> None:
+        self.prompt = ""
         self.gemini_client = KGeminiClient()
         self.queue: queue.Queue[KMentionEvent] = queue.Queue(GEMINI_MAX_QUEUE_SIZE)
         self.stop_event = threading.Event()
@@ -26,6 +28,12 @@ class KGeminiManager(KSingleton):
         self.worker = threading.Thread(target=self._run, name="gemini-worker", daemon=True)
 
     def init(self) -> bool:
+        try:
+            self.prompt = get_prompt_path().read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as error:
+            KLOG_ERROR("프롬프트 파일 읽기 실패: %s", error)
+            return False
+
         self.worker.start()
         KEventManager.get_instance().subscribe(KMentionEvent, self.on_mention)
         return True
@@ -67,7 +75,7 @@ class KGeminiManager(KSingleton):
 
     def _answer(self, question: str) -> str:
         try:
-            answer = self.gemini_client.ask(f"{KText.get('GEMINI_PROMPT')}\n\n{question}")
+            answer = self.gemini_client.ask(f"{self.prompt}\n## 동료가 보낸 메시지\n{question}")
         except KGeminiError as error:
             KLOG_ERROR("제미나이 응답 실패: %s", error)
             return KText.get("GEMINI_FAILED")

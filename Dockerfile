@@ -20,6 +20,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY K-Drone/ K-Drone/
 COPY Res/Text/ Res/Text/
+COPY Res/Prompt/ Res/Prompt/
 
 # agy 로그인 정보가 볼륨(Config/)에 남아 다시 빌드해도 유지되게 한다.
 ENV HOME=/app/Config/home

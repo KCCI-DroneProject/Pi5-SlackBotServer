@@ -51,10 +51,22 @@ docker compose build
 docker compose run --rm slackbot sh -c 'mkdir -p "$HOME" && agy'
 ```
 
+#### Confluence 일일보고
+`@젬쨩 일일보고 올려줘. 오늘 한 일: ...`처럼 보내면 Confluence의 `일일 보고 기록` 폴더에 날짜별 페이지를 만든다. 규칙은 [Res/Prompt/GEMINI.md](Res/Prompt/GEMINI.md)에 있다. Atlassian MCP를 한 번 등록하고 로그인해야 한다. (`Config/home`에 저장)
+
+```bash
+docker compose run --rm slackbot agy mcp add atlassian https://mcp.atlassian.com/v2/mcp
+docker compose run --rm slackbot agy      # /mcp → atlassian → Authenticate
+```
+
+로컬 실행은 `docker compose run --rm slackbot`을 빼고 같은 명령을 쓴다.
+
 systemd 서비스는 홈 디렉터리를 쓸 수 없어 이 기능을 지원하지 않는다. (알림과 커맨드는 동작)
 
 ### 말투 바꾸기
-봇이 하는 말은 [Res/Text/text.csv](Res/Text/text.csv)에 있다. 고친 뒤 서버를 다시 시작한다. (Docker는 다시 빌드)
+봇이 하는 말은 [Res/Text/text.csv](Res/Text/text.csv)에 있다. 제미나이 답변의 말투와 규칙은 [Res/Prompt/GEMINI.md](Res/Prompt/GEMINI.md)에 있다. 고친 뒤 서버를 다시 시작한다. (Docker는 다시 빌드)
+
+`text.csv`를 고칠 때:
 - 같은 `key`를 여러 줄 쓰면 그중 하나를 무작위로 보낸다.
 - `{project}`처럼 중괄호로 된 부분은 실제 값으로 바뀌므로 이름을 고치지 않는다. 줄바꿈은 `\n`으로 쓴다.
 - `*굵게*` 바로 뒤에 한글을 붙이면 서식이 적용되지 않을 수 있으니 띄어 쓴다.

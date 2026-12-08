@@ -19,6 +19,7 @@
 | `Dockerfile`, `docker-compose.yml` | Docker 실행 (`Config/`는 이미지에 넣지 않는다) | 자유 |
 | `Config/` | `config.json` (없으면 실행 시 자동 생성), `channels.json` (커맨드로 저장), `home/` (Docker의 agy 로그인 정보) | 커밋하지 않는다 |
 | `Res/Text/text.csv` | 봇이 Slack에 보내는 문구 | 자유 |
+| `Res/Prompt/GEMINI.md` | 제미나이에게 주는 지시 (말투, 일일보고 규칙) | 자유 |
 | `deploy/` | Slack 앱 매니페스트, systemd 유닛 | 실제 토큰을 넣지 않는다 |
 
 - 모듈은 패키지 디렉터리(`__init__.py` 포함) 안에 둔다. 새 기능 묶음이 생기면 `K-Drone/` 아래에 패키지를 추가한다.
