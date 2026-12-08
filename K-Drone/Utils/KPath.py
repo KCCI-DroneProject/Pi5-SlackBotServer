@@ -1,3 +1,4 @@
+import shutil
 from pathlib import Path
 
 
@@ -15,3 +16,8 @@ def get_channels_path() -> Path:
 
 def get_text_path() -> Path:
     return get_project_root() / "Res" / "Text" / "text.csv"
+
+
+# 실행 환경에 따라 PATH에 ~/.local/bin이 없을 수 있어, 못 찾으면 기본 설치 위치를 쓴다.
+def get_agy_path() -> Path:
+    return Path(shutil.which("agy") or Path.home() / ".local" / "bin" / "agy")

@@ -1,3 +1,4 @@
+import html
 import threading
 from typing import Any
 
@@ -97,7 +98,8 @@ class KSlackReceiver:
                 event_manager.emit(KBotLeftEvent(channel_id))
 
             case "app_mention":
-                text = event.get("text", "").replace(f"<@{bot_user_id}>", "").strip()
+                # Slack은 &, <, >를 이스케이프해서 보내므로 사용자가 쓴 글자로 되돌린다.
+                text = html.unescape(event.get("text", "").replace(f"<@{bot_user_id}>", "")).strip()
                 # 스레드 밖에서 부르면 thread_ts가 없으므로 그 메시지에 새 스레드를 단다.
                 thread_ts = event.get("thread_ts") or event.get("ts", "")
                 event_manager.emit(KMentionEvent(channel_id, user_id, text, thread_ts))

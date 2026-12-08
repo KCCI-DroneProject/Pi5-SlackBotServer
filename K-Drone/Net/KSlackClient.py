@@ -27,6 +27,7 @@ class KSlackMessage:
     text: str  # Slack mrkdwn
     channel: str = ""  # 비우면 기본 채널, 기본 채널도 없으면 봇이 초대된 모든 채널
     excluded_channels: frozenset[str] = frozenset()  # 초대된 모든 채널로 보낼 때 뺄 채널
+    thread_ts: str = ""  # 넣으면 그 스레드에 답장
 
 
 @dataclass(frozen=True)
@@ -107,7 +108,7 @@ class KSlackClient:
         # 한 채널이 실패해도 나머지 채널에는 보낸다.
         for channel_id in channel_ids:
             try:
-                self.web_client.chat_postMessage(channel=channel_id, text=message.text, unfurl_links=False)
+                self.web_client.chat_postMessage(channel=channel_id, text=message.text, thread_ts=message.thread_ts or None, unfurl_links=False)
             except SlackApiError as error:
                 # not_in_channel: 봇을 채널에 초대해야 함, invalid_auth: 토큰 확인, channel_not_found: 채널 ID 확인
                 KLOG_ERROR("Slack API 오류 (%s): %s", channel_id, error.response.get("error"))

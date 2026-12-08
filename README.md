@@ -36,6 +36,21 @@ Jenkins (빌드 후) ──POST /notify──▶ Pi5-SlackBotServer ──chat.p
 
 `slack_default_channel`이나 요청의 `channel`로 채널을 지정하면 이 설정은 적용되지 않는다.
 
+### 멘션으로 질문하기
+채널에서 `@젬쨩 질문`을 보내면 제미나이가 스레드에 답한다. 구글 계정으로 로그인된 Antigravity CLI(`agy`)를 실행하므로 API 키가 필요 없다. `agy`의 파일 접근과 명령 실행은 막아 둔다.
+
+```bash
+# 로컬 실행: 설치한 뒤 agy를 한 번 실행해 로그인
+curl -fsSL https://antigravity.google/cli/install.sh | bash
+agy
+
+# Docker: 이미지에 설치되므로 로그인만 한 번 (Config/home에 저장되어 다시 빌드해도 유지)
+docker compose build
+docker compose run --rm slackbot sh -c 'mkdir -p "$HOME" && agy'
+```
+
+systemd 서비스는 홈 디렉터리를 쓸 수 없어 이 기능을 지원하지 않는다. (알림과 커맨드는 동작)
+
 ### 말투 바꾸기
 봇이 하는 말은 [Res/Text/text.csv](Res/Text/text.csv)에 있다. 고친 뒤 서버를 다시 시작한다. (Docker는 다시 빌드)
 - 같은 `key`를 여러 줄 쓰면 그중 하나를 무작위로 보낸다.
