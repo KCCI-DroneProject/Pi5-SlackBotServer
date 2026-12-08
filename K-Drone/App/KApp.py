@@ -39,11 +39,10 @@ class KApp:
         if not KGeminiManager.get_instance().init():
             return False
 
-        # Slack에 연결되자마자 온 커맨드가 빈 목록을 저장하지 않게 먼저 읽는다.
-        if not KReminderManager.get_instance().init():
+        if not KSlackManager.get_instance().init():
             return False
 
-        if not KSlackManager.get_instance().init():
+        if not KReminderManager.get_instance().init():
             return False
 
         if not KNetworkManager.get_instance().init():

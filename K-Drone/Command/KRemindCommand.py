@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from Command.KICommand import KCommandContext, KICommand
-from Manager.KReminderManager import KReminder, KReminderManager
+from Manager.KDataManager import KDataManager, KReminder
 from System.KDefine import MAX_CHANNEL_REMINDERS, REMINDER_DAYS, REMINDER_MAX_LENGTH
 from Utils.KText import KText
 
@@ -27,9 +27,9 @@ class KRemindCommand(KICommand):
         if len(text) > REMINDER_MAX_LENGTH:
             return KText.get("REMIND_TOO_LONG", limit=REMINDER_MAX_LENGTH)
 
-        reminder_manager = KReminderManager.get_instance()
+        data_manager = KDataManager.get_instance()
         reminder = KReminder(context.channel_id, days, time, text)
-        reminders = reminder_manager.get_reminders(context.channel_id)
+        reminders = data_manager.get_channel_reminders(context.channel_id)
 
         if reminder in reminders:
             return KText.get("REMIND_DUPLICATE")
@@ -37,5 +37,5 @@ class KRemindCommand(KICommand):
         if len(reminders) >= MAX_CHANNEL_REMINDERS:
             return KText.get("REMIND_TOO_MANY", limit=MAX_CHANNEL_REMINDERS)
 
-        reminder_manager.add(reminder)
+        data_manager.add_reminder(reminder)
         return KText.get("REMIND_DONE", days=days, time=time, text=text)

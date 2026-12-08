@@ -4,11 +4,11 @@ import threading
 from dataclasses import asdict, dataclass
 
 from Manager.KSingleton import KSingleton
-from System.KDefine import MAX_PORT, MIN_NOTIFY_TOKEN_LENGTH
+from System.KDefine import MAX_PORT, MIN_NOTIFY_TOKEN_LENGTH, REMINDER_DAYS
 from Utils.KEmoji import KEmoji
 from Utils.KJson import write_json
 from Utils.KLogger import KLOG_ERROR
-from Utils.KPath import get_channels_path, get_config_path
+from Utils.KPath import get_channels_path, get_config_path, get_reminders_path
 from Utils.KText import KText
 
 
@@ -21,12 +21,22 @@ class KConfig:
     notify_port: int = 8080
 
 
+@dataclass(frozen=True)
+class KReminder:
+    channel_id: str
+    days: str  # REMINDER_DAYS의 key
+    time: str  # HH:MM
+    text: str
+
+
 class KDataManager(KSingleton):
 
     def __init__(self) -> None:
         self._config: KConfig | None = None
         self._channels_lock = threading.Lock()
         self._channels: frozenset[str] = frozenset()
+        self._reminders_lock = threading.Lock()
+        self._reminders: list[KReminder] = []
 
     @property
     def config(self) -> KConfig:
@@ -51,6 +61,9 @@ class KDataManager(KSingleton):
             return False
 
         if not self._load_channels():
+            return False
+
+        if not self._load_reminders():
             return False
 
         if not KText.load():
@@ -114,6 +127,49 @@ class KDataManager(KSingleton):
     def _save_channels(self, channels: frozenset[str]) -> None:
         write_json(get_channels_path(), sorted(channels))
         self._channels = channels
+
+    # 모든 채널의 리마인더
+    def get_reminders(self) -> list[KReminder]:
+        with self._reminders_lock:
+            return list(self._reminders)
+
+    def get_channel_reminders(self, channel_id: str) -> list[KReminder]:
+        return [reminder for reminder in self.get_reminders() if reminder.channel_id == channel_id]
+
+    # 저장에 실패하면 OSError가 나고 목록은 바뀌지 않는다.
+    def add_reminder(self, reminder: KReminder) -> None:
+        with self._reminders_lock:
+            self._save_reminders([*self._reminders, reminder])
+
+    # 저장에 실패하면 OSError가 나고 목록은 바뀌지 않는다.
+    def remove_reminder(self, reminder: KReminder) -> None:
+        with self._reminders_lock:
+            self._save_reminders([item for item in self._reminders if item != reminder])
+
+    def _load_reminders(self) -> bool:
+        try:
+            data = json.loads(get_reminders_path().read_text(encoding="utf-8"))
+            reminders = [KReminder(**item) for item in data]
+        except FileNotFoundError:
+            reminders = []
+        except (OSError, ValueError, TypeError, RecursionError) as error:
+            # 빈 목록으로 시작하면 다음 저장 때 기존 내용이 지워지므로 멈춘다.
+            KLOG_ERROR("리마인더 파일 읽기 실패: %s", error)
+            return False
+
+        if not all(reminder.days in REMINDER_DAYS for reminder in reminders):
+            KLOG_ERROR("리마인더 파일의 요일이 올바르지 않습니다: %s", get_reminders_path())
+            return False
+
+        with self._reminders_lock:
+            self._reminders = reminders
+
+        return True
+
+    # _reminders_lock을 잡은 상태에서 부른다.
+    def _save_reminders(self, reminders: list[KReminder]) -> None:
+        write_json(get_reminders_path(), [asdict(reminder) for reminder in reminders])
+        self._reminders = reminders
 
     @staticmethod
     def _create_config_file() -> None:
