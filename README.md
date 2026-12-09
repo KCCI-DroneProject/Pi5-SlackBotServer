@@ -106,7 +106,7 @@ curl -X POST http://<pi5-주소>:8080/notify \
 | `400` / `401` / `413` | 본문 오류 / 토큰 불일치 / 본문 64KB 초과 |
 | `503` | 서버 종료 중 |
 
-**Jenkins:** [deploy/Jenkinsfile](deploy/Jenkinsfile)을 빌드할 저장소에 복사한다. Credentials에 *Secret text*로 `notify_token`을 넣고 ID를 `slackbot-notify-token`으로 한다. push 감지는 Job의 *Poll SCM*에 `H/2 * * * *`를 넣는다.
+**Jenkins:** 빌드 알림은 [Pi5-JenkinsServer](https://github.com/KCCI-DroneProject/Pi5-JenkinsServer)의 공용 파이프라인(`kdronePipeline`)이 보낸다. 저장소 추가 방법은 그 README를 따른다. Jenkins Credentials에 *Secret text*로 `notify_token`을 넣고 ID를 `slackbot-notify-token`으로 한다.
 
 이 서버는 HTTP만 지원하므로 인터넷에 직접 열지 않는다.
 

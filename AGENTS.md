@@ -25,7 +25,8 @@
 | `Res/Text/image.csv` | 이미지별 설명 (제미나이가 고르는 기준) | 자유 |
 | `Res/Emoji/` | 메시지와 함께 올리는 이미지 (파일 이름이 제미나이가 고르는 이름) | 자유 |
 | `Res/Prompt/GEMINI.md` | 제미나이에게 주는 지시 (말투, 에모지, 빌드 알림, 커밋 정리, 지난 작업 요약, 일일보고 규칙) | 자유 |
-| `deploy/` | Slack 앱 매니페스트, Jenkinsfile 예시, systemd 유닛 | 실제 토큰을 넣지 않는다 |
+| `deploy/` | Slack 앱 매니페스트, systemd 유닛 | 실제 토큰을 넣지 않는다 |
+| `Jenkinsfile` | Pi5-JenkinsServer의 타입 검사 (`make check`와 같음) | 자유 |
 
 - 모듈은 패키지 디렉터리(`__init__.py` 포함) 안에 둔다. 새 기능 묶음이 생기면 `K-Drone/` 아래에 패키지를 추가한다.
 - `slack`은 `slack_sdk`가 설치하는 패키지 이름과 겹치므로 패키지 이름으로 쓰지 않는다.
