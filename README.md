@@ -20,6 +20,8 @@ Slack 멘션·커맨드 ──────▶ 젬쨩 ──▶ 답장
 
 Docker 권한 오류가 나면 `sudo usermod -aG docker $USER`를 실행하고 다시 로그인한다.
 
+제미나이가 `agentapi` 권한 오류(`permission denied`)로 명령을 실행하지 못하면 `Config/`에 root 소유 파일이 섞인 것이다. 봇을 실행하는 계정으로 저장소 폴더에서 `sudo chown -R $(id -u):$(id -g) Config Logs`를 실행한다. 재시작은 필요 없다. root 셸에서 `make`를 실행하면 다시 생길 수 있다.
+
 ## 명령
 
 | 명령 | 설명 |
