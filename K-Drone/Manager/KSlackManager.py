@@ -89,6 +89,19 @@ class KSlackManager(KSingleton):
             KLOG_ERROR("Slack 스레드 읽기 실패 (%s): %s", channel_id, error)
             return None
 
+    # Slack 표시 이름. 응답이 올 때까지 기다리고, 알 수 없으면 사용자 ID를 그대로 반환한다.
+    def get_user_name(self, user_id: str) -> str:
+        slack_client = self.slack_client
+
+        if slack_client is None:
+            return user_id
+
+        try:
+            return slack_client.get_user_name(user_id)
+        except (SlackClientError, OSError) as error:
+            KLOG_WARN("Slack 사용자 이름 조회 실패 (%s): %s", user_id, error)
+            return user_id
+
     def send_reply(self, response_url: str, text: str) -> None:
         slack_client = self.slack_client
 

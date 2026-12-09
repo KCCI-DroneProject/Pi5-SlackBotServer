@@ -171,13 +171,13 @@ class KSlackClient:
         for message in response["messages"]:
             # 이미지만 올린 글은 내용이 없다.
             if message.get("text"):
-                text = re.sub(r"<@(\w+)>", lambda match: f"@{self._get_user_name(match[1])}", message["text"])
-                messages.append(f"{self._get_user_name(message.get('user', ''))}: {html.unescape(text)}")
+                text = re.sub(r"<@(\w+)>", lambda match: f"@{self.get_user_name(match[1])}", message["text"])
+                messages.append(f"{self.get_user_name(message.get('user', ''))}: {html.unescape(text)}")
 
         return messages
 
     # 이름을 알 수 없으면 사용자 ID를 그대로 쓴다.
-    def _get_user_name(self, user_id: str) -> str:
+    def get_user_name(self, user_id: str) -> str:
         if user_id in self.user_names:
             return self.user_names[user_id]
 

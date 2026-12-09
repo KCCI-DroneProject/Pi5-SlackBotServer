@@ -102,8 +102,11 @@ class KGeminiManager(KSingleton):
                 KLOG_ERROR("제미나이 작업 실패", exc_info=True)
 
     def _answer(self, event: KMentionEvent) -> None:
+        # 스레드 밖에서 부르면 스레드 대화가 없어 누가 보냈는지 알 수 없으므로 이름을 붙인다.
+        sender_name = KSlackManager.get_instance().get_user_name(event.user_id)
+
         try:
-            answer = self.gemini_client.ask(f"{self.prompt}\n## 에모지 목록\n{KEmoji.get_catalog()}\n\n## 스레드 대화\n{self._get_thread_text(event)}\n\n## 동료가 보낸 메시지\n{event.text}")
+            answer = self.gemini_client.ask(f"{self.prompt}\n## 에모지 목록\n{KEmoji.get_catalog()}\n\n## 스레드 대화\n{self._get_thread_text(event)}\n\n## 동료가 보낸 메시지\n{sender_name}: {event.text}")
         except KGeminiError as error:
             KLOG_ERROR("제미나이 응답 실패: %s", error)
             self._reply_notice(event, "GEMINI_FAILED")
