@@ -25,6 +25,7 @@ Docker 권한 오류가 나면 `sudo usermod -aG docker $USER`를 실행하고 �
 | 명령 | 설명 |
 | --- | --- |
 | `make up` | 빌드하고 실행 (코드나 문구를 바꿨을 때도) |
+| `make update` | 최신 코드를 받아(`git pull`) 다시 빌드하고 교체 |
 | `make restart` | 재시작 (`config.json`만 바꿨을 때) |
 | `make down` | 중지 |
 | `make logs` / `make status` | 로그 / 상태 보기 |
