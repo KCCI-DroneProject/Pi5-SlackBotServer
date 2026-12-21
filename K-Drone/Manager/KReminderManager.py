@@ -1,7 +1,7 @@
 import threading
 from datetime import datetime
 
-from Manager.KDataManager import KDataManager
+from Manager.KDataManager import KDataManager, KReminder
 from Manager.KEventManager import KEventManager
 from Manager.KSingleton import KSingleton
 from Manager.KSlackManager import KSlackManager
@@ -53,12 +53,16 @@ class KReminderManager(KSingleton):
             if reminder.time != f"{now:%H:%M}" or now.weekday() not in REMINDER_DAYS[reminder.days]:
                 continue
 
-            date = f"{now.month}월 {now.day}일 ({WEEKDAY_NAMES[now.weekday()]})"
+            self.send(reminder, now)
 
-            if REMINDER_SUMMARY_TAG in reminder.text:
-                KEventManager.get_instance().emit(KReminderSummaryEvent(reminder.channel_id, date, reminder.text))
-            else:
-                text = KText.get("REMINDER", date=date, text=reminder.text)
-                KSlackManager.get_instance().send_message(text, channel=reminder.channel_id, emoji=KEmoji.get_random())
+    # 시간과 상관없이 바로 보낸다.
+    def send(self, reminder: KReminder, now: datetime) -> None:
+        date = f"{now.month}월 {now.day}일 ({WEEKDAY_NAMES[now.weekday()]})"
 
-            KLOG_INFO("리마인더 전송: %s %s (%s)", reminder.days, reminder.time, reminder.channel_id)
+        if REMINDER_SUMMARY_TAG in reminder.text:
+            KEventManager.get_instance().emit(KReminderSummaryEvent(reminder.channel_id, date, reminder.text))
+        else:
+            text = KText.get("REMINDER", date=date, text=reminder.text)
+            KSlackManager.get_instance().send_message(text, channel=reminder.channel_id, emoji=KEmoji.get_random())
+
+        KLOG_INFO("리마인더 전송: %s %s (%s)", reminder.days, reminder.time, reminder.channel_id)

@@ -136,6 +136,11 @@ class KDataManager(KSingleton):
     def get_channel_reminders(self, channel_id: str) -> list[KReminder]:
         return [reminder for reminder in self.get_reminders() if reminder.channel_id == channel_id]
 
+    # number는 /gem reminders에 보이는 번호다. 없는 번호면 None이다.
+    def find_channel_reminder(self, channel_id: str, number: str) -> KReminder | None:
+        reminders = self.get_channel_reminders(channel_id)
+        return {str(index): reminder for index, reminder in enumerate(reminders, start=1)}.get(number)
+
     # 저장에 실패하면 OSError가 나고 목록은 바뀌지 않는다.
     def add_reminder(self, reminder: KReminder) -> None:
         with self._reminders_lock:

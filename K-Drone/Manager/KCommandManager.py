@@ -5,6 +5,7 @@ from Command.KListCommand import KListCommand
 from Command.KRemindCommand import KRemindCommand
 from Command.KRemindersCommand import KRemindersCommand
 from Command.KRemoveCommand import KRemoveCommand
+from Command.KResendCommand import KResendCommand
 from Command.KUnremindCommand import KUnremindCommand
 from Manager.KEventManager import KEventManager
 from Manager.KSingleton import KSingleton
@@ -26,6 +27,7 @@ class KCommandManager(KSingleton):
         self.register(KListCommand())
         self.register(KRemindCommand())
         self.register(KRemindersCommand())
+        self.register(KResendCommand())
         self.register(KUnremindCommand())
         self.register(KHelpCommand(self.commands))
 
