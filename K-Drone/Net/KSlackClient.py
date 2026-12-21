@@ -17,6 +17,7 @@ from slack_sdk.webhook import WebhookClient
 
 from System.KDefine import (
     SLACK_CONVERSATION_PAGE_SIZE,
+    SLACK_MAX_CONNECTION_RETRY_COUNT,
     SLACK_MAX_QUEUE_SIZE,
     SLACK_MAX_RETRY_COUNT,
     SLACK_MAX_THREAD_MESSAGES,
@@ -59,7 +60,7 @@ class KSlackClient:
             token=bot_token,
             timeout=SLACK_REQUEST_TIMEOUT_SECONDS,
             retry_handlers=[
-                ConnectionErrorRetryHandler(max_retry_count=SLACK_MAX_RETRY_COUNT),
+                ConnectionErrorRetryHandler(max_retry_count=SLACK_MAX_CONNECTION_RETRY_COUNT),
                 ServerErrorRetryHandler(max_retry_count=SLACK_MAX_RETRY_COUNT),
                 RateLimitErrorRetryHandler(max_retry_count=SLACK_MAX_RETRY_COUNT),
             ],
@@ -127,6 +128,8 @@ class KSlackClient:
             except SlackApiError as error:
                 # not_in_channel: 봇을 채널에 초대해야 함, invalid_auth: 토큰 확인, channel_not_found: 채널 ID 확인
                 KLOG_ERROR("Slack API 오류 (%s): %s", channel_id, error.response.get("error"))
+            except (SlackClientError, OSError) as error:
+                KLOG_ERROR("Slack 전송 실패 (%s): %s", channel_id, error)
 
         return posted_channel_ids
 

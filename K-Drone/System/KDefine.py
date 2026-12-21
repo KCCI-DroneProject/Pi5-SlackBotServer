@@ -32,6 +32,8 @@ SLACK_COMMAND = "/gem"
 # Slack 장애가 길어져도 메모리가 계속 늘지 않게 하는 상한. 넘치면 가장 오래된 메시지를 버린다.
 SLACK_MAX_QUEUE_SIZE = 100
 SLACK_MAX_RETRY_COUNT = 2
+# 인터넷이 잠깐 끊겨도 메시지를 잃지 않게 연결 오류는 더 오래 재시도한다. 간격이 두 배씩 늘어 7번이면 1분 남짓이다.
+SLACK_MAX_CONNECTION_RETRY_COUNT = 7
 SLACK_REQUEST_TIMEOUT_SECONDS = 10
 # 종료 시 전송 중인 요청(재시도 대기 포함)을 기다리는 최대 시간.
 SLACK_STOP_TIMEOUT_SECONDS = 15
