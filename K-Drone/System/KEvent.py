@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from Ci.KCiEvent import KCiEvent
+
 
 @dataclass(frozen=True)
 class KEvent:
@@ -46,6 +48,12 @@ class KMentionEvent(KEvent):
 class KNotifyEvent(KEvent):
     text: str  # Slack에 보낸 글
     channel: str
+
+
+# 실패한 빌드의 알림을 Slack에 보냄
+@dataclass(frozen=True)
+class KBuildFailureEvent(KEvent):
+    ci_event: KCiEvent
 
 
 # 지난 작업 요약을 넣어 보낼 리마인더의 시간이 됨

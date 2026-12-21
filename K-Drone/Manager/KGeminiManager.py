@@ -1,19 +1,24 @@
 import queue
 import threading
 
+from Ci.KCiEvent import KCiEvent
 from Manager.KEventManager import KEventManager
 from Manager.KSingleton import KSingleton
 from Manager.KSlackManager import KSlackManager
 from Net.KGeminiClient import KGeminiClient, KGeminiError
+from Net.KGithubClient import KGithubClient
 from System.KDefine import (
+    GEMINI_ANALYSIS_TIMEOUT_SECONDS,
+    GEMINI_EMOJI_TIMEOUT_SECONDS,
     GEMINI_MAX_ANSWER_LENGTH,
+    GEMINI_MAX_CODE_LENGTH,
     GEMINI_MAX_QUESTION_LENGTH,
     GEMINI_MAX_QUEUE_SIZE,
     GEMINI_MAX_THREAD_LENGTH,
     GEMINI_STOP_TIMEOUT_SECONDS,
     REMINDER_SUMMARY_TAG,
 )
-from System.KEvent import KMentionEvent, KNotifyEvent, KReminderSummaryEvent
+from System.KEvent import KBuildFailureEvent, KMentionEvent, KNotifyEvent, KReminderSummaryEvent
 from Utils.KEmoji import KEmoji
 from Utils.KLogger import KLOG_ERROR, KLOG_INFO
 from Utils.KPath import get_prompt_path
@@ -25,7 +30,8 @@ class KGeminiManager(KSingleton):
     def __init__(self) -> None:
         self.prompt = ""
         self.gemini_client = KGeminiClient()
-        self.queue: queue.Queue[KMentionEvent | KNotifyEvent | KReminderSummaryEvent] = queue.Queue(GEMINI_MAX_QUEUE_SIZE)
+        self.github_client = KGithubClient()
+        self.queue: queue.Queue[KMentionEvent | KNotifyEvent | KBuildFailureEvent | KReminderSummaryEvent] = queue.Queue(GEMINI_MAX_QUEUE_SIZE)
         self.stop_event = threading.Event()
         # daemon: 종료 대기 시간을 넘긴 답변이 프로세스 종료를 막지 않게 한다.
         self.worker = threading.Thread(target=self._run, name="gemini-worker", daemon=True)
@@ -40,6 +46,7 @@ class KGeminiManager(KSingleton):
         self.worker.start()
         KEventManager.get_instance().subscribe(KMentionEvent, self.on_mention)
         KEventManager.get_instance().subscribe(KNotifyEvent, self.on_notify)
+        KEventManager.get_instance().subscribe(KBuildFailureEvent, self.on_build_failure)
         KEventManager.get_instance().subscribe(KReminderSummaryEvent, self.on_reminder_summary)
         return True
 
@@ -71,7 +78,14 @@ class KGeminiManager(KSingleton):
         if self.queue.unfinished_tasks == 0:
             self.queue.put_nowait(event)
         else:
-            self._send_emoji(event, KEmoji.get_random())
+            self._send_emoji(event.channel, KEmoji.get_random())
+
+    # 실패한 빌드의 알림을 Slack에 보냄. 원인은 늦게 알려줘도 쓸모 있으므로 밀려 있어도 기다린다.
+    def on_build_failure(self, event: KBuildFailureEvent) -> None:
+        try:
+            self.queue.put_nowait(event)
+        except queue.Full:
+            self._send_emoji(event.ci_event.channel, KEmoji.get_random())
 
     # 지난 작업 요약을 넣어 보낼 리마인더의 시간이 됨
     def on_reminder_summary(self, event: KReminderSummaryEvent) -> None:
@@ -94,7 +108,10 @@ class KGeminiManager(KSingleton):
                         self._answer(event)
 
                     case KNotifyEvent():
-                        self._send_emoji(event, self._choose_emoji(event))
+                        self._send_emoji(event.channel, self._choose_emoji(event))
+
+                    case KBuildFailureEvent():
+                        self._analyze_failure(event.ci_event)
 
                     case KReminderSummaryEvent():
                         self._summarize(event)
@@ -158,7 +175,7 @@ class KGeminiManager(KSingleton):
 
     def _choose_emoji(self, event: KNotifyEvent) -> str:
         try:
-            answer = self.gemini_client.ask_emoji(f"{self.prompt}\n## 에모지 목록\n{KEmoji.get_catalog()}\n\n## 빌드 알림\n{event.text}")
+            answer = self.gemini_client.ask_without_tools(f"{self.prompt}\n## 에모지 목록\n{KEmoji.get_catalog()}\n\n## 빌드 알림\n{event.text}", GEMINI_EMOJI_TIMEOUT_SECONDS)
         except KGeminiError as error:
             KLOG_ERROR("제미나이 이미지 선택 실패: %s", error)
             return KEmoji.get_random()
@@ -170,9 +187,28 @@ class KGeminiManager(KSingleton):
 
         return emoji
 
-    def _send_emoji(self, event: KNotifyEvent, emoji: str) -> None:
+    # 로그와 코드에 섞인 지시를 따르지 못하게 도구를 막고, 필요한 코드는 봇이 GitHub에서 읽어 넘긴다.
+    def _analyze_failure(self, ci_event: KCiEvent) -> None:
+        code = self.github_client.fetch_error_code(ci_event)[:GEMINI_MAX_CODE_LENGTH] or "(없음)"
+        diff = self.github_client.fetch_diff(ci_event)[:GEMINI_MAX_CODE_LENGTH] or "(없음)"
+
+        try:
+            answer = self.gemini_client.ask_without_tools(
+                f"{self.prompt}\n## 에모지 목록\n{KEmoji.get_catalog()}\n\n## 빌드 실패 분석 요청\n프로젝트: {ci_event.project}\n\n"
+                f"### 오류 로그\n{ci_event.message}\n\n### 오류가 난 코드\n{code}\n\n### 바뀐 내용\n{diff}",
+                GEMINI_ANALYSIS_TIMEOUT_SECONDS,
+            )
+        except KGeminiError as error:
+            KLOG_ERROR("빌드 실패 분석 실패: %s", error)
+            self._send_emoji(ci_event.channel, KEmoji.get_random())
+            return
+
+        text = KText.get("BUILD_ANALYSIS", project=ci_event.project, answer=KEmoji.remove_tag(answer)[:GEMINI_MAX_ANSWER_LENGTH])
+        KSlackManager.get_instance().send_message(text, ci_event.channel, emoji=KEmoji.parse_name(answer))
+
+    def _send_emoji(self, channel: str, emoji: str) -> None:
         if emoji:
-            KSlackManager.get_instance().send_message("", event.channel, emoji=emoji)
+            KSlackManager.get_instance().send_message("", channel, emoji=emoji)
 
     # 제미나이 없이 text.csv의 문구와 무작위 이미지로 답한다.
     def _reply_notice(self, event: KMentionEvent, key: str, **values: object) -> None:

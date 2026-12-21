@@ -60,6 +60,10 @@ EMOJI_CANDIDATE_COUNT = 10
 # 제미나이가 답에 적은 이미지 이름. Res/Prompt/GEMINI.md에서 알려준 형식과 같아야 한다.
 EMOJI_PATTERN = re.compile(r"\[에모지:([^\]\n]*)\]")
 
+# GitHub에서 코드 읽기
+GITHUB_TIMEOUT_SECONDS = 10
+GITHUB_MAX_RESPONSE_BYTES = 1024 * 1024
+
 # 제미나이 (agy 실행)
 GEMINI_MAX_QUEUE_SIZE = 10
 GEMINI_MAX_QUESTION_LENGTH = 4000
@@ -71,6 +75,10 @@ GEMINI_MAX_ANSWER_LENGTH = 4000
 GEMINI_TIMEOUT_SECONDS = 300
 # 알림에 붙일 이미지를 고르는 시간. 넘으면 무작위로 고른다.
 GEMINI_EMOJI_TIMEOUT_SECONDS = 60
+# 빌드가 왜 실패했는지 찾는 시간. 넘으면 분석 없이 이미지만 올린다.
+GEMINI_ANALYSIS_TIMEOUT_SECONDS = 180
+# 빌드 실패를 분석할 때 넘기는 코드와 바뀐 내용 각각의 최대 글자 수
+GEMINI_MAX_CODE_LENGTH = 10000
 GEMINI_STOP_TIMEOUT_SECONDS = 5
 # 승인을 눌러줄 사람이 없으므로 파일, 명령, MCP 도구를 모두 자동 승인한다.
 GEMINI_ALLOW_TOOLS = ["--dangerously-skip-permissions"]

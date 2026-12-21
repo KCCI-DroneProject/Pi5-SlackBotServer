@@ -4,7 +4,7 @@ import signal
 import subprocess
 import threading
 
-from System.KDefine import GEMINI_ALLOW_TOOLS, GEMINI_DENY_TOOLS, GEMINI_EMOJI_TIMEOUT_SECONDS, GEMINI_TIMEOUT_SECONDS
+from System.KDefine import GEMINI_ALLOW_TOOLS, GEMINI_DENY_TOOLS, GEMINI_TIMEOUT_SECONDS
 from Utils.KPath import get_agy_path, get_gemini_work_path
 
 
@@ -24,8 +24,8 @@ class KGeminiClient:
     def ask(self, prompt: str) -> str:
         return self._ask(prompt, GEMINI_ALLOW_TOOLS, GEMINI_TIMEOUT_SECONDS)
 
-    def ask_emoji(self, prompt: str) -> str:
-        return self._ask(prompt, GEMINI_DENY_TOOLS, GEMINI_EMOJI_TIMEOUT_SECONDS)
+    def ask_without_tools(self, prompt: str, timeout: int) -> str:
+        return self._ask(prompt, GEMINI_DENY_TOOLS, timeout)
 
     def _ask(self, prompt: str, tool_options: list[str], timeout: int) -> str:
         process = self._start(prompt, tool_options)

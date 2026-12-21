@@ -5,7 +5,7 @@ from Ci.KCiEvent import KCiEvent
 from Utils.KText import KText
 
 SHORT_COMMIT_LENGTH = 7
-MAX_ERROR_LINKS = 5
+MAX_ERROR_LOCATIONS = 5
 
 # 빌드 로그에서 오류가 난 파일과 줄 번호. 저장소 밖 파일(/usr/include 등)은 절대 경로라 걸리지 않는다.
 #   K-Drone/App/Src/KApp.cpp:71:23: error: ...
@@ -78,14 +78,18 @@ def _format_error_links(event: KCiEvent) -> list[str]:
     if not event.repo or not event.commit:
         return []
 
-    # 같은 헤더의 오류가 여러 번 나오므로 순서를 지키며 중복을 뺀다.
-    locations = list(dict.fromkeys(ERROR_LOCATION_PATTERN.findall(event.message)))
     blob_url = f"{_get_repo_url(event)}/blob/{quote(event.commit)}"
 
     return [
         KText.get("CI_ERROR_LINK", location=f"{path}:{line}", url=f"{blob_url}/{quote(path)}#L{line}")
-        for path, line in locations[:MAX_ERROR_LINKS]
+        for path, line in find_error_locations(event.message)
     ]
+
+
+# 오류가 난 (파일 경로, 줄 번호)를 앞에서부터 MAX_ERROR_LOCATIONS개 찾는다.
+def find_error_locations(message: str) -> list[tuple[str, str]]:
+    # 같은 헤더의 오류가 여러 번 나오므로 순서를 지키며 중복을 뺀다.
+    return list(dict.fromkeys(ERROR_LOCATION_PATTERN.findall(message)))[:MAX_ERROR_LOCATIONS]
 
 
 # Jenkins의 GIT_URL은 .git으로 끝난다.

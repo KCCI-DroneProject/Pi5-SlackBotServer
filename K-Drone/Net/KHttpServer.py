@@ -8,7 +8,7 @@ from Ci.KCiFormatter import format_ci_event
 from Manager.KEventManager import KEventManager
 from Manager.KSlackManager import KSlackManager
 from System.KDefine import APP_NAME, HTTP_CLIENT_TIMEOUT_SECONDS, HTTP_MAX_BODY_BYTES
-from System.KEvent import KNotifyEvent
+from System.KEvent import KBuildFailureEvent, KNotifyEvent
 from Utils.KLogger import KLOG_DEBUG, KLOG_INFO, KLOG_WARN
 
 
@@ -90,7 +90,11 @@ class KHttpRequestHandler(BaseHTTPRequestHandler):
             self._respond(HTTPStatus.SERVICE_UNAVAILABLE, "shutting down")
             return
 
-        KEventManager.get_instance().emit(KNotifyEvent(text, event.channel))
+        if event.has_failure_log():
+            KEventManager.get_instance().emit(KBuildFailureEvent(event))
+        else:
+            KEventManager.get_instance().emit(KNotifyEvent(text, event.channel))
+
         KLOG_INFO("알림 접수: [%s] %s %s", event.event_type, event.project, event.status)
         self._respond(HTTPStatus.ACCEPTED, "queued")
 
