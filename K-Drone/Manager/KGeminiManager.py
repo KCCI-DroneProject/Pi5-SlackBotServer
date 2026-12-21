@@ -67,8 +67,8 @@ class KGeminiManager(KSingleton):
 
     # CI 알림을 Slack에 보냄. 알림이 늦지 않게 글은 먼저 나갔고, 어울리는 이미지를 골라 뒤따라 보낸다.
     def on_notify(self, event: KNotifyEvent) -> None:
-        # 밀려 있으면 이미지가 너무 늦고 멘션 답장도 늦어지므로 기다리지 않는다.
-        if self.queue.empty():
+        # 밀려 있으면 이미지가 너무 늦고 멘션 답장도 늦어지므로 기다리지 않는다. empty()는 처리 중인 작업을 세지 않는다.
+        if self.queue.unfinished_tasks == 0:
             self.queue.put_nowait(event)
         else:
             self._send_emoji(event, KEmoji.get_random())
@@ -100,6 +100,8 @@ class KGeminiManager(KSingleton):
                         self._summarize(event)
             except Exception:
                 KLOG_ERROR("제미나이 작업 실패", exc_info=True)
+            finally:
+                self.queue.task_done()
 
     def _answer(self, event: KMentionEvent) -> None:
         # 스레드 밖에서 부르면 스레드 대화가 없어 누가 보냈는지 알 수 없으므로 이름을 붙인다.
