@@ -3,11 +3,12 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
-from Ci.KCiEvent import KCiEventError, parse_ci_event
+from Ci.KCiEvent import parse_ci_event
 from Ci.KCiFormatter import format_ci_event
 from Manager.KEventManager import KEventManager
 from Manager.KSlackManager import KSlackManager
 from System.KDefine import APP_NAME, HTTP_CLIENT_TIMEOUT_SECONDS, HTTP_MAX_BODY_BYTES
+from System.KError import KCiEventError
 from System.KEvent import KBuildFailureEvent, KNotifyEvent
 from Utils.KLogger import KLOG_DEBUG, KLOG_INFO, KLOG_WARN
 

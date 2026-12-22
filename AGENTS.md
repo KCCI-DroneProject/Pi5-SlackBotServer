@@ -15,7 +15,7 @@
 | `K-Drone/Command/` | Slack 커맨드: `KICommand`(인터페이스), 커맨드마다 파일 하나 | 자유 |
 | `K-Drone/Net/` | HTTP 수신 서버(`KHttpServer`), Slack 전송(`KSlackClient`), Slack 이벤트 수신(`KSlackReceiver`), 제미나이 실행(`KGeminiClient`), GitHub 코드 읽기(`KGithubClient`) | 자유 |
 | `K-Drone/Manager/` | 싱글턴 매니저: `KSingleton`(베이스), `KDataManager`(설정·알림 받는 채널·리마인더 저장), `KCommandManager`(커맨드 등록·실행), `KEventManager`(이벤트 구독·발행), `KGeminiManager`(멘션에 제미나이로 답장, 빌드 실패 분석), `KNetworkManager`(수신 서버), `KReminderManager`(정해진 시간에 리마인더 전송), `KSlackManager`(Slack 채널·메시지 전송·이벤트 처리) | 자유 |
-| `K-Drone/System/` | `KDefine.py`(프로그램 이름·버전, 공용 상수), `KEvent.py`(이벤트 클래스) | 자유 |
+| `K-Drone/System/` | `KDefine.py`(프로그램 이름·버전, 공용 상수), `KError.py`(예외 클래스, Slack 오류 글자), `KEvent.py`(이벤트 클래스) | 자유 |
 | `K-Drone/Utils/` | 공용 유틸: `KLogger.py`(KLOG_* 로그 함수), `KPath.py`(프로젝트 경로), `KEmoji.py`(이미지 고르기), `KCsv.py`(CSV 읽기), `KJson.py`(JSON 쓰기), `KText.py`(봇 문구) | 자유 |
 | `Dockerfile`, `docker-compose.yml` | Docker 실행 (`Config/`는 이미지에 넣지 않는다) | 자유 |
 | `Makefile` | 설치, 실행, 타입 검사, Docker 명령 모음 | 자유 |
@@ -32,6 +32,7 @@
 - `slack`은 `slack_sdk`가 설치하는 패키지 이름과 겹치므로 패키지 이름으로 쓰지 않는다.
 - 전역으로 하나만 있어야 하는 관리 객체는 `Manager/`에 두고 `KSingleton`을 상속한다. 인스턴스는 생성자 대신 `get_instance()`로 얻는다. `init()`과 `deinit()`은 반드시 구현한다.
 - 이벤트는 `System/KEvent.py`에 `KEvent`를 상속한 클래스로 만들고, `KEventManager`의 `subscribe()`와 `emit()`으로 주고받는다. 구독은 매니저의 `init()`에서 한다.
+- 직접 만드는 예외는 `System/KError.py`에 둔다.
 - Slack 커맨드는 `Command/`에 `KICommand`를 상속한 클래스로 만들고 `KCommandManager.init()`에서 등록한다.
 - Slack에 보내는 문구는 코드에 직접 쓰지 않고 `Res/Text/text.csv`에 추가한 뒤 `KText.get("key", 이름=값)`으로 가져온다. 값은 `KText`가 mrkdwn 이스케이프한다. 로그와 HTTP 응답은 제외한다.
 - 설정은 `KDataManager.get_instance().config`로 받는다. 설정 파일을 직접 읽지 않는다.

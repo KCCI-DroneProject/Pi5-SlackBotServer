@@ -5,11 +5,8 @@ import subprocess
 import threading
 
 from System.KDefine import GEMINI_ALLOW_TOOLS, GEMINI_DENY_TOOLS, GEMINI_TIMEOUT_SECONDS
+from System.KError import KGeminiError
 from Utils.KPath import get_agy_path, get_gemini_work_path
-
-
-class KGeminiError(Exception):
-    pass
 
 
 # 구독 계정으로 로그인된 Antigravity CLI(agy)를 실행해 답을 받는다.

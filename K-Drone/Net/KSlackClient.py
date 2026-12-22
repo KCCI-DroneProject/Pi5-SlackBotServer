@@ -24,6 +24,7 @@ from System.KDefine import (
     SLACK_REQUEST_TIMEOUT_SECONDS,
     SLACK_STOP_TIMEOUT_SECONDS,
 )
+from System.KError import get_slack_error_text
 from Utils.KLogger import KLOG_WARN, KLOG_ERROR
 
 
@@ -103,7 +104,7 @@ class KSlackClient:
             channel_ids = self._resolve_channels(message.target)
         except SlackApiError as error:
             # missing_scope: channels:read, groups:read 권한 추가 후 앱 재설치 필요
-            KLOG_ERROR("Slack 채널 목록 조회 실패: %s", error.response.get("error"))
+            KLOG_ERROR("Slack 채널 목록 조회 실패: %s", get_slack_error_text(error))
             return
 
         if not channel_ids:
@@ -125,11 +126,9 @@ class KSlackClient:
             try:
                 self.web_client.chat_postMessage(channel=channel_id, text=message.text, thread_ts=message.thread_ts or None, unfurl_links=False)
                 posted_channel_ids.append(channel_id)
-            except SlackApiError as error:
-                # not_in_channel: 봇을 채널에 초대해야 함, invalid_auth: 토큰 확인, channel_not_found: 채널 ID 확인
-                KLOG_ERROR("Slack API 오류 (%s): %s", channel_id, error.response.get("error"))
             except (SlackClientError, OSError) as error:
-                KLOG_ERROR("Slack 전송 실패 (%s): %s", channel_id, error)
+                # not_in_channel: 봇을 채널에 초대해야 함, invalid_auth: 토큰 확인, channel_not_found: 채널 ID 확인
+                KLOG_ERROR("Slack 전송 실패 (%s): %s", channel_id, get_slack_error_text(error))
 
         return posted_channel_ids
 
@@ -144,11 +143,9 @@ class KSlackClient:
                 channels=channel_ids,
                 thread_ts=thread_ts or None,
             )
-        except SlackApiError as error:
-            # missing_scope: files:write 권한 추가 후 앱 재설치 필요
-            KLOG_ERROR("Slack 이미지 전송 실패 (%s): %s", image_path.name, error.response.get("error"))
         except (SlackClientError, OSError) as error:
-            KLOG_ERROR("Slack 이미지 전송 실패 (%s): %s", image_path.name, error)
+            # missing_scope: files:write 권한 추가 후 앱 재설치 필요
+            KLOG_ERROR("Slack 이미지 전송 실패 (%s): %s", image_path.name, get_slack_error_text(error))
 
     def _resolve_channels(self, target: KSlackTarget) -> list[str]:
         if target.invited_only:
@@ -188,7 +185,7 @@ class KSlackClient:
             user = self.web_client.users_info(user=user_id)["user"]
         except SlackApiError as error:
             # missing_scope: users:read 권한 추가 후 앱 재설치 필요
-            KLOG_WARN("Slack 사용자 이름 조회 실패 (%s): %s", user_id, error.response.get("error"))
+            KLOG_WARN("Slack 사용자 이름 조회 실패 (%s): %s", user_id, get_slack_error_text(error))
             return user_id
 
         name: str = user["profile"].get("display_name") or user.get("real_name") or user_id

@@ -2,14 +2,10 @@ import json
 from dataclasses import dataclass
 
 from System.KDefine import CI_MAX_FIELD_BYTES, CI_MAX_MESSAGE_BYTES, CI_MAX_URL_BYTES
+from System.KError import KCiEventError
 
 EVENT_TYPES = ("build", "test", "deploy", "error")
 FAILURE_STATUSES = ("failure", "failed")
-
-
-# 메시지는 그대로 400 응답 본문이 된다.
-class KCiEventError(ValueError):
-    pass
 
 
 @dataclass(frozen=True)

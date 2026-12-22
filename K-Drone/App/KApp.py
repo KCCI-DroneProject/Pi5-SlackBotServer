@@ -9,12 +9,8 @@ from Manager.KNetworkManager import KNetworkManager
 from Manager.KReminderManager import KReminderManager
 from Manager.KSlackManager import KSlackManager
 from System.KDefine import APP_NAME, APP_VERSION
+from System.KError import KStopRequested
 from Utils.KLogger import init_klogger, KLOG_INFO
-
-
-# 종료 신호를 받으면 일으켜 serve_forever()를 빠져나온다.
-class KStopRequested(Exception):
-    pass
 
 
 def on_stop_signal(signal_number: int, frame: FrameType | None) -> None:

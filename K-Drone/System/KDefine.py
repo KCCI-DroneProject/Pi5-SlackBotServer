@@ -80,6 +80,17 @@ GEMINI_ANALYSIS_TIMEOUT_SECONDS = 180
 # 빌드 실패를 분석할 때 넘기는 코드와 바뀐 내용 각각의 최대 글자 수
 GEMINI_MAX_CODE_LENGTH = 10000
 GEMINI_STOP_TIMEOUT_SECONDS = 5
+# 제미나이에게 보내는 글의 형식. 제목과 빈 값 표시는 Res/Prompt/GEMINI.md에서 알려준 이름과 같아야 한다.
+GEMINI_PROMPT = "{prompt}\n## 에모지 목록\n{emojis}\n\n{request}"
+GEMINI_MENTION_REQUEST = "## 스레드 대화\n{thread}\n\n## 동료가 보낸 메시지\n{sender}: {text}"
+GEMINI_SUMMARY_REQUEST = "## 지난 작업 요약 요청\n오늘은 {date}이야."
+GEMINI_NOTIFY_REQUEST = "## 빌드 알림\n{text}"
+GEMINI_ANALYSIS_REQUEST = (
+    "## 빌드 실패 분석 요청\n프로젝트: {project}\n\n"
+    "### 오류 로그\n{log}\n\n### 오류가 난 코드\n{code}\n\n### 바뀐 내용\n{diff}"
+)
+GEMINI_NONE_TEXT = "(없음)"
+GEMINI_UNREADABLE_TEXT = "(읽지 못함)"
 # 승인을 눌러줄 사람이 없으므로 파일, 명령, MCP 도구를 모두 자동 승인한다.
 GEMINI_ALLOW_TOOLS = ["--dangerously-skip-permissions"]
 # CI 알림처럼 외부에서 온 글이 섞인 질문은 도구를 못 쓰게 한다.
