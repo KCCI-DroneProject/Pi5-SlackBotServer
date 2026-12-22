@@ -96,7 +96,7 @@ curl -X POST http://<pi5-주소>:8080/notify \
 | `status` |  | `success`, `failure`, `unstable`, `started`, `cancelled` 등 |
 | `branch`, `commit` |  | 브랜치, 커밋 |
 | `last_success_commit` |  | 마지막으로 성공한 빌드의 커밋. 실패 원인을 찾을 때 그 뒤에 바뀐 내용을 본다 |
-| `repo` |  | GitHub 저장소 주소(`https://...`). 넣으면 커밋과 오류가 난 줄에 링크를 건다 |
+| `repo` |  | GitHub 저장소 주소(`https://...`). 넣으면 커밋, `message`의 커밋 목록(`• 해시 제목`), 오류가 난 줄에 링크를 건다 |
 | `url` |  | 빌드 링크 |
 | `message` |  | 테스트 요약, 오류 내용 등 (최대 5000바이트) |
 | `channel` |  | 채널 ID. 넣으면 그 채널로만 보낸다 |

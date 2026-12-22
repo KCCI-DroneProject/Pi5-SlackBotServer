@@ -16,6 +16,9 @@ ERROR_LOCATION_PATTERN = re.compile(
     re.MULTILINE,
 )
 
+# Jenkins가 빌드 시작 알림의 message에 넣는 커밋 목록 (• 해시 제목 (작성자))
+COMMIT_ITEM_PATTERN = re.compile(r"^• ([0-9a-f]{7,40})(?= )", re.MULTILINE)
+
 # CI가 보낸 status → text.csv의 EMOJI_*, NOTIFY_* key
 STATUS_KEYS = {
     "success": "SUCCESS",
@@ -56,7 +59,7 @@ def format_ci_event(event: KCiEvent) -> str:
 
     if event.message:
         lines.extend(_format_error_links(event))
-        lines.append(KText.get("CI_MESSAGE", message=event.message))
+        lines.append(_format_message(event))
 
     if event.url:
         lines.append(KText.get("CI_URL", url=event.url))
@@ -71,6 +74,17 @@ def _format_commit(event: KCiEvent) -> str:
         return KText.get("CI_COMMIT", commit=short_commit)
 
     return KText.get("CI_COMMIT_LINK", commit=short_commit, url=f"{_get_repo_url(event)}/commit/{quote(event.commit)}")
+
+
+# KText가 이스케이프한 뒤에 링크를 걸어야 링크의 <, >가 그대로 남는다.
+def _format_message(event: KCiEvent) -> str:
+    message = KText.get("CI_MESSAGE", message=event.message)
+
+    if not event.repo:
+        return message
+
+    commit_url = f"{_get_repo_url(event)}/commit"
+    return COMMIT_ITEM_PATTERN.sub(lambda match: KText.get("CI_COMMIT_ITEM", commit=match[1], url=f"{commit_url}/{match[1]}"), message)
 
 
 # 오류가 난 줄을 빌드한 커밋 기준으로 여는 링크
