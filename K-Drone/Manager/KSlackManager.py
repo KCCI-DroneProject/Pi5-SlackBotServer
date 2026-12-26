@@ -5,7 +5,8 @@ from Manager.KEventManager import KEventManager
 from Manager.KSingleton import KSingleton
 from Net.KSlackClient import KSlackClient, KSlackMessage, KSlackTarget
 from Net.KSlackReceiver import KSlackReceiver
-from System.KEvent import KBotJoinedEvent, KBotLeftEvent, KMemberJoinedEvent, KMemberLeftEvent, KMentionEvent
+from System.KEvent import KBotJoinedEvent, KBotLeftEvent, KCommandEvent, KMemberJoinedEvent, KMemberLeftEvent, KMentionEvent
+from Utils.KCmd import KCmd
 from Utils.KEmoji import KEmoji
 from Utils.KLogger import KLOG_ERROR, KLOG_INFO, KLOG_WARN
 
@@ -30,6 +31,7 @@ class KSlackManager(KSingleton):
         event_manager.subscribe(KMemberJoinedEvent, self.on_member_joined)
         event_manager.subscribe(KMemberLeftEvent, self.on_member_left)
         event_manager.subscribe(KMentionEvent, self.on_mention)
+        event_manager.subscribe(KCommandEvent, self.on_command)
 
         if config.slack_app_token:
             self.slack_receiver = KSlackReceiver(config.slack_app_token)
@@ -130,3 +132,7 @@ class KSlackManager(KSingleton):
     # 사용자가 채널에서 봇을 멘션함
     def on_mention(self, event: KMentionEvent) -> None:
         KLOG_INFO("멘션: %s (%s), %d자", event.user_id, event.channel_id, len(event.text))
+
+    # 사용자가 Slack에서 커맨드를 입력함
+    def on_command(self, event: KCommandEvent) -> None:
+        self.send_reply(event.response_url, KCmd.execute(event.text, event.channel_id, event.user_id))

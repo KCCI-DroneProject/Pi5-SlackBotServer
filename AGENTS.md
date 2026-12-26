@@ -12,11 +12,11 @@
 | `K-Drone/KMain.py` | 진입점 | 자유 |
 | `K-Drone/App/` | 앱 시작·실행·종료(`KApp`) | 자유 |
 | `K-Drone/Ci/` | CI 이벤트 검증(`KCiEvent`), 메시지 만들기(`KCiFormatter`) | 자유 |
-| `K-Drone/Command/` | Slack 커맨드: `KICommand`(인터페이스), 커맨드마다 파일 하나 | 자유 |
+| `K-Drone/Command/` | Slack 커맨드: 묶음마다 파일 하나(`KChannelCmd`, `KReminderCmd`, `KSysCmd`). `K_COMMAND`를 붙이면 자동 등록된다 | 자유 |
 | `K-Drone/Net/` | HTTP 수신 서버(`KHttpServer`), Slack 전송(`KSlackClient`), Slack 이벤트 수신(`KSlackReceiver`), 제미나이 실행(`KGeminiClient`), GitHub 코드 읽기(`KGithubClient`) | 자유 |
-| `K-Drone/Manager/` | 싱글턴 매니저: `KSingleton`(베이스), `KDataManager`(설정·알림 받는 채널·리마인더 저장), `KCommandManager`(커맨드 등록·실행), `KEventManager`(이벤트 구독·발행), `KGeminiManager`(멘션에 제미나이로 답장, 빌드 실패 분석), `KNetworkManager`(수신 서버), `KReminderManager`(정해진 시간에 리마인더 전송), `KSlackManager`(Slack 채널·메시지 전송·이벤트 처리) | 자유 |
+| `K-Drone/Manager/` | 싱글턴 매니저: `KSingleton`(베이스), `KDataManager`(설정·알림 받는 채널·리마인더 저장), `KEventManager`(이벤트 구독·발행), `KGeminiManager`(멘션에 제미나이로 답장, 빌드 실패 분석), `KNetworkManager`(수신 서버), `KReminderManager`(정해진 시간에 리마인더 전송), `KSlackManager`(Slack 채널·메시지 전송·이벤트 처리) | 자유 |
 | `K-Drone/System/` | `KDefine.py`(프로그램 이름·버전, 공용 상수), `KError.py`(예외 클래스, Slack 오류 글자), `KEvent.py`(이벤트 클래스) | 자유 |
-| `K-Drone/Utils/` | 공용 유틸: `KLogger.py`(KLOG_* 로그 함수), `KPath.py`(프로젝트 경로), `KEmoji.py`(이미지 고르기), `KCsv.py`(CSV 읽기), `KJson.py`(JSON 쓰기), `KText.py`(봇 문구) | 자유 |
+| `K-Drone/Utils/` | 공용 유틸: `KCmd.py`(`K_COMMAND`, 커맨드 불러오기·실행), `KLogger.py`(KLOG_* 로그 함수), `KPath.py`(프로젝트 경로), `KEmoji.py`(이미지 고르기), `KCsv.py`(CSV 읽기), `KJson.py`(JSON 쓰기), `KText.py`(봇 문구) | 자유 |
 | `Dockerfile`, `docker-compose.yml` | Docker 실행 (`Config/`는 이미지에 넣지 않는다) | 자유 |
 | `Makefile` | 설치, 실행, 타입 검사, Docker 명령 모음 | 자유 |
 | `Config/` | `config.json` (없으면 실행 시 자동 생성), `channels.json`, `reminders.json` (커맨드로 저장), `home/` (Docker의 agy 로그인 정보) | 커밋하지 않는다 |
@@ -33,7 +33,7 @@
 - 전역으로 하나만 있어야 하는 관리 객체는 `Manager/`에 두고 `KSingleton`을 상속한다. 인스턴스는 생성자 대신 `get_instance()`로 얻는다. `init()`과 `deinit()`은 반드시 구현한다.
 - 이벤트는 `System/KEvent.py`에 `KEvent`를 상속한 클래스로 만들고, `KEventManager`의 `subscribe()`와 `emit()`으로 주고받는다. 구독은 매니저의 `init()`에서 한다.
 - 직접 만드는 예외는 `System/KError.py`에 둔다.
-- Slack 커맨드는 `Command/`에 `KICommand`를 상속한 클래스로 만들고 `KCommandManager.init()`에서 등록한다.
+- Slack 커맨드는 `Command/K*Cmd.py`에 함수로 만들고 `@K_COMMAND("이름", "<입력값>")`을 붙인다. 등록은 자동이며, 도움말 설명은 `text.csv`에 `HELP_이름`으로 추가한다.
 - Slack에 보내는 문구는 코드에 직접 쓰지 않고 `Res/Text/text.csv`에 추가한 뒤 `KText.get("key", 이름=값)`으로 가져온다. 값은 `KText`가 mrkdwn 이스케이프한다. 로그와 HTTP 응답은 제외한다.
 - 설정은 `KDataManager.get_instance().config`로 받는다. 설정 파일을 직접 읽지 않는다.
 - import는 `from <패키지>.<모듈> import ...` 형태로 쓴다. (`KMain.py`를 실행하면 `K-Drone/`이 import 경로가 된다)
@@ -97,7 +97,7 @@ class KDrone:
 - 패키지 디렉터리는 PascalCase, 모듈 파일은 `K` + PascalCase로 그 파일의 대표 클래스 이름과 맞춘다. (`Net/KSlackClient.py` → `KSlackClient`, 진입점은 `KMain.py`) workspace의 C++ 프로젝트(`KMain.cpp`, `KLogger.h`)와 같은 규칙이다. `__init__.py`는 예외.
 - 리눅스는 대소문자를 구분하므로 import 경로도 폴더·파일 이름과 정확히 맞춘다. (`from Net.KSlackClient import KSlackClient`)
 - 라이브러리가 이름을 정해둔 재정의 메서드(`http.server`의 `do_GET`, `do_POST` 등)는 이름 규칙의 예외로 그대로 쓴다.
-- 로그 함수 `KLOG_DEBUG`, `KLOG_INFO`, `KLOG_WARN`, `KLOG_ERROR`는 STM·ESP·C++ 프로젝트와 이름을 맞추기 위해 대문자를 쓰는 예외다.
+- 로그 함수 `KLOG_DEBUG`, `KLOG_INFO`, `KLOG_WARN`, `KLOG_ERROR`는 STM·ESP·C++ 프로젝트와 이름을 맞추기 위해 대문자를 쓰는 예외다. ESP32 펌웨어의 매크로와 이름을 맞춘 `K_COMMAND`도 같다.
 - 인덱스처럼 바로 의미가 보이는 숫자는 상수화하지 않는다. 의미가 드러나지 않는 숫자는 알아보기 쉬운 이름의 상수로 만든다. 서버 동작 상수는 `System/KDefine.py`에, 메시지·로그 형식처럼 한 모듈의 내용인 상수는 그 모듈에 둔다.
 - 타입 지정은 `mypy --strict`를 통과하는 수준을 유지한다.
 - 데이터 묶음은 `@dataclass(frozen=True)`로 만든다.

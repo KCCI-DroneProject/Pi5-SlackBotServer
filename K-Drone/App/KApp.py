@@ -1,7 +1,6 @@
 import signal
 from types import FrameType
 
-from Manager.KCommandManager import KCommandManager
 from Manager.KDataManager import KDataManager
 from Manager.KEventManager import KEventManager
 from Manager.KGeminiManager import KGeminiManager
@@ -10,6 +9,7 @@ from Manager.KReminderManager import KReminderManager
 from Manager.KSlackManager import KSlackManager
 from System.KDefine import APP_NAME, APP_VERSION
 from System.KError import KStopRequested
+from Utils.KCmd import KCmd
 from Utils.KLogger import init_klogger, KLOG_INFO
 
 
@@ -28,9 +28,8 @@ class KApp:
         if not KEventManager.get_instance().init():
             return False
 
-        # Slack에 연결되자마자 온 커맨드와 멘션을 놓치지 않게 KSlackManager보다 먼저 구독한다.
-        if not KCommandManager.get_instance().init():
-            return False
+        # Slack에 연결되자마자 온 커맨드와 멘션을 놓치지 않게 KSlackManager보다 먼저 준비한다.
+        KCmd.load()
 
         if not KGeminiManager.get_instance().init():
             return False
@@ -61,6 +60,5 @@ class KApp:
         KReminderManager.get_instance().deinit()
         KGeminiManager.get_instance().deinit()
         KSlackManager.get_instance().deinit()
-        KCommandManager.get_instance().deinit()
         KEventManager.get_instance().deinit()
         KDataManager.get_instance().deinit()
